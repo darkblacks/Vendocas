@@ -5,7 +5,8 @@
 cd apps/api && mvn verify                         # Java 25 + Docker (Testcontainers)
 TEST_DB_URL=jdbc:postgresql://localhost:5432/vendocas_test mvn -Djava.version=21 verify   # Postgres existente, sem Docker
 pnpm --filter @vendocas/web test                  # Vitest
-E2E_API_LOG=/caminho/api.log pnpm --filter @vendocas/web e2e   # Playwright contra API + web rodando
+E2E_API_LOG=/caminho/api.log E2E_API_URL=http://api:8080 E2E_CONTROL_ADMIN_TOKEN=… pnpm --filter @vendocas/web e2e   # Playwright contra API + web rodando
+# E2E_API_URL + E2E_CONTROL_ADMIN_TOKEN: o teste do caixa cria um cupom 100% pelo Control Center para ativar o plano sem provedor de pagamento
 ```
 
 ## Cobertura atual (resultado da última execução: todos passando)
@@ -19,7 +20,10 @@ E2E_API_LOG=/caminho/api.log pnpm --filter @vendocas/web e2e   # Playwright cont
 | `AutomationEngineIT` (4) | **Teste A (lado motor)**: inatividade 3 meses → 1 envio, sem consentimento → SKIPPED, idempotência ao reexecutar; compra durante a espera cancela; automação pausada não envia; descadastrado bloqueado; assinatura suspensa bloqueia |
 | `CrashRecoveryIT` (2) | **Teste I**: 2.000 instâncias, 500 com lease expirado de worker morto, 4 workers concorrentes → 2.000 concluídas, 2.000 mensagens, 2.000 chamadas ao provedor, 0 duplicatas; resultado desconhecido → FAILED sem reenvio |
 | Vitest (4) | formatação monetária, modelo linear do editor, paridade de chaves pt/es/en |
-| Playwright (2) | site em pt com preços vindos da API; cadastro → verificação → login → empresa BR com CNPJ → financeiro → cliente → simulação |
+| `CounterSalesIT` (7) | PDV: reenvio com a mesma `Idempotency-Key` → mesma venda (inclusive 8 envios simultâneos), dados diferentes → 409, compras iguais intencionais continuam possíveis; estorno pelos movimentos do pedido (controle desligado/ligado depois, cancelamento repetido); consentimento explícito por canal e finalidade (Maria/João, revogação, supressão, venda anônima sem contato/consentimento/mensagem); totais por moeda (BRL + USD + cancelada) e valor do estoque por moeda; 1.001 produtos (busca e leitura por código) e 1.001 vendas paginadas; isolamento entre empresas |
+| `PosCatalogStockIT` (2) | catálogo, foto, razão de estoque, desconto, cancelamento, relatórios, comprador anônimo |
+| `CouponsIT` (3) | cupons só pelo Control Center, cupom mestre 100% sem CNPJ, restrições, esgotamento, desativação |
+| Playwright (3) | site em pt com planos da API; cadastro → verificação → login → empresa BR com CNPJ → financeiro → cliente → simulação; **caixa em pt**: leitura de código, resposta de busca atrasada, código inexistente × falha de consulta, venda identificada com autorização explícita, cliente seguinte sem autorização, venda anônima → histórico, estoque e CRM |
 
 Os testes usam um provedor de mensagens **apenas de teste** (`TestProviders`, só no classpath de teste). Nenhum teste
 dispara mensagens reais.

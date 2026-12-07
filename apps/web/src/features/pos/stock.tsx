@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { api, errorMessage } from "@/lib/api";
-import { money } from "@/lib/format";
+import { money, moneyByCurrency } from "@/lib/format";
 import { useCan } from "@/lib/auth";
 import { Alert, Badge, Button, Card, CardTitle, Dialog, DialogContent, Field, Input, Select, Spinner, Stat } from "@/components/ui";
 import { parseMoney, toInput, type Movement, type Product, type StockSummary } from "./types";
@@ -31,8 +31,10 @@ export function StockTab({ currency }: { currency: string }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={t("stock.valueCost")} value={money(s?.valueAtCostMinor ?? 0, cur, locale)} hint={s?.withoutCost ? t("stock.withoutCost", { n: s.withoutCost }) : undefined} />
-        <Stat label={t("stock.valuePrice")} value={money(s?.valueAtPriceMinor ?? 0, cur, locale)} />
+        <Stat label={t("stock.valueCost")} value={s?.multiCurrency ? moneyByCurrency(s.byCurrency.map((c) => ({ currency: c.currency, minor: c.valueAtCostMinor })), locale)
+          : money(s?.valueAtCostMinor ?? 0, cur, locale)} hint={s?.withoutCost ? t("stock.withoutCost", { n: s.withoutCost }) : undefined} />
+        <Stat label={t("stock.valuePrice")} value={s?.multiCurrency ? moneyByCurrency(s.byCurrency.map((c) => ({ currency: c.currency, minor: c.valueAtPriceMinor })), locale)
+          : money(s?.valueAtPriceMinor ?? 0, cur, locale)} />
         <Stat label={t("stock.units")} value={s?.units ?? 0} hint={t("stock.tracked", { n: s?.trackedProducts ?? 0 })} />
         <Stat label={t("stock.alerts")} value={(s?.lowStock ?? 0) + (s?.outOfStock ?? 0)} hint={t("stock.alertsHint", { low: s?.lowStock ?? 0, out: s?.outOfStock ?? 0 })} />
       </div>

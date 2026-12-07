@@ -1,15 +1,15 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Minus, Plus, ScanBarcode, Trash2 } from "lucide-react";
-import { api, ApiError, errorMessage } from "@/lib/api";
+import { api, ApiError, UNAVAILABLE, errorMessage } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useCan } from "@/lib/auth";
 import { Alert, Badge, Button, Card, CardTitle, Field, Input, Select, Spinner, cn } from "@/components/ui";
 import type { Contact, Page } from "@/features/types";
 import { PlanBadge } from "@/features/plan";
-import { PAYMENTS, SALE_CHANNELS, parseMoney, type Category, type Product } from "./types";
+import { CONSENT_GROUPS, PAYMENTS, SALE_CHANNELS, parseMoney, type Category, type ConsentGroup, type Product, type SaleResult } from "./types";
 import { ProductPhoto } from "./product-photo";
 
 type Line = { key: string; productId?: string; description: string; quantity: number; unitMinor: number; stock?: number; track?: boolean };
@@ -31,28 +31,59 @@ export function SellTab({ currency, catalog }: { currency: string; catalog: bool
   );
 }
 
+/**
+ * Random id of one sale attempt ("pos-" + 32 hex). getRandomValues works on any page, unlike randomUUID, which browsers
+ * only expose on secure origins (a counter on a local http address would otherwise fail to register).
+ */
+export function newSaleKey(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return "pos-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Grid page size: the server searches the whole catalogue; the operator narrows by typing or by category. */
+const GRID_PAGE = 60;
+
+/** Debounced copy of a value (search while typing without one request per key). */
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => { const id = setTimeout(() => setV(value), ms); return () => clearTimeout(id); }, [value, ms]);
+  return v;
+}
+
 function ProductGrid({ currency, onAdd }: { currency: string; onAdd: (p: Product) => void }) {
   const t = useTranslations("sales");
   const locale = useLocale();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
-  const products = useQuery({ queryKey: ["products"], queryFn: () => api<Product[]>("/products") });
+  const [hint, setHint] = useState<{ tone: "warning" | "danger"; text: string } | null>(null);
+  const term = useDebounced(q.trim(), 250);
+  // Search runs on the server (name, SKU, barcode — the whole catalogue, not a local copy of the first page). Every term
+  // has its own cache entry, so a late answer for an older term never replaces the results of the current one.
+  const products = useQuery({
+    queryKey: ["products", "pos", term, cat],
+    queryFn: () => api<Product[]>(`/products?${new URLSearchParams({ limit: String(GRID_PAGE), ...(term ? { q: term } : {}), ...(cat ? { categoryId: cat } : {}) })}`),
+  });
   const categories = useQuery({ queryKey: ["product-categories"], queryFn: () => api<Category[]>("/product-categories") });
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return (products.data ?? []).filter((p) => (!cat || p.categoryId === cat)
-      && (!s || p.name.toLowerCase().includes(s) || p.sku?.toLowerCase().includes(s) || p.barcode === q.trim()));
-  }, [products.data, q, cat]);
+  const pending = useRef(new Set<string>());
 
-  /** A scanner types the barcode and presses Enter: add that product straight away. */
-  function onEnter() {
+  /**
+   * A scanner types the code and presses Enter: ask the server for that exact barcode/SKU and add it once. The field is
+   * cleared at once for the next scan; a repeated Enter for a code still being looked up is ignored.
+   */
+  async function onEnter() {
     const code = q.trim();
-    if (!code) return;
-    const exact = products.data?.find((p) => p.barcode === code || p.sku?.toLowerCase() === code.toLowerCase());
-    const only = shown.length === 1 ? shown[0] : undefined;
-    const p = exact ?? only;
-    if (p) { onAdd(p); setQ(""); setHint(null); } else setHint(t("pos.notFound", { code }));
+    if (!code || pending.current.has(code)) return;
+    const typedMatch = term === code && products.data?.length === 1 ? products.data[0] : undefined;
+    pending.current.add(code);
+    setQ(""); setHint(null);
+    try {
+      onAdd(await api<Product>(`/products/lookup?code=${encodeURIComponent(code)}`));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        if (typedMatch) onAdd(typedMatch); // a typed name that matches exactly one product
+        else setHint({ tone: "warning", text: t("pos.notFound", { code }) });
+      } else setHint({ tone: "danger", text: t("pos.lookupFailed", { code }) });
+    } finally { pending.current.delete(code); }
   }
 
   return (
@@ -62,7 +93,7 @@ function ProductGrid({ currency, onAdd }: { currency: string; onAdd: (p: Product
         <Input aria-label={t("pos.search")} placeholder={t("pos.search")} className="pl-9" value={q} autoFocus
           onChange={(e) => { setQ(e.target.value); setHint(null); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } }} />
       </div>
-      {hint && <p className="mt-2 text-sm text-[var(--warning)]" role="status">{hint}</p>}
+      {hint && <p className={cn("mt-2 text-sm", hint.tone === "danger" ? "text-[var(--danger)]" : "text-[var(--warning)]")} role="status">{hint.text}</p>}
       {(categories.data?.length ?? 0) > 0 && (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("pos.categories")}>
           {[{ id: null as string | null, name: t("pos.allCategories") }, ...(categories.data ?? [])].map((c) => (
@@ -74,9 +105,14 @@ function ProductGrid({ currency, onAdd }: { currency: string; onAdd: (p: Product
         </div>
       )}
       {products.isLoading && <div className="mt-4"><Spinner /></div>}
-      {products.data && shown.length === 0 && <p className="mt-6 text-center text-sm text-muted-foreground">{products.data.length ? t("pos.noMatch") : t("noProducts")}</p>}
+      {products.isError && (
+        <div className="mt-4"><Alert tone="danger" title={t("pos.searchFailed")}>
+          <Button size="sm" variant="outline" className="mt-2" onClick={() => products.refetch()}>{t("pos.retry")}</Button>
+        </Alert></div>
+      )}
+      {products.data && products.data.length === 0 && <p className="mt-6 text-center text-sm text-muted-foreground">{term || cat ? t("pos.noMatch") : t("noProducts")}</p>}
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-4">
-        {shown.map((p) => (
+        {(products.data ?? []).map((p) => (
           <li key={p.id}>
             <button type="button" onClick={() => onAdd(p)} className="group flex h-full w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left hover:border-primary">
               <ProductPhoto url={p.photoUrl} name={p.name} className="aspect-[4/3] w-full rounded-none" />
@@ -92,6 +128,7 @@ function ProductGrid({ currency, onAdd }: { currency: string; onAdd: (p: Product
           </li>
         ))}
       </ul>
+      {products.data?.length === GRID_PAGE && <p className="mt-3 text-center text-xs text-muted-foreground">{t("pos.refine")}</p>}
     </Card>
   );
 }
@@ -112,11 +149,18 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
   const [discount, setDiscount] = useState("");
   const [payment, setPayment] = useState<(typeof PAYMENTS)[number]>("PIX");
   const [channel, setChannel] = useState<(typeof SALE_CHANNELS)[number]>("STORE");
-  const [consents, setConsents] = useState<string[]>(["WHATSAPP"]);
+  // Message consent is an explicit choice for THIS customer: nothing is ticked by default, and changing the buyer clears it.
+  const [consents, setConsents] = useState<string[]>([]);
+  const [purposes, setPurposes] = useState<ConsentGroup[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const seq = useRef(0);
+  // One key per sale attempt, kept until the API confirms it: resending after a lost answer returns the same sale.
+  const saleKey = useRef<string | null>(null);
+  const buyer = anonymous ? "anonymous" : customer?.id ?? `new:${newCustomer.phone.trim()}|${newCustomer.email.trim()}`;
+  useEffect(() => { setConsents([]); setPurposes([]); }, [buyer]);
   const matches = useQuery({
     queryKey: ["contacts", "pick", customerQuery], enabled: customerQuery.trim().length >= 2 && !customer,
     queryFn: () => api<Page<Contact>>(`/contacts?size=5&q=${encodeURIComponent(customerQuery.trim())}`),
@@ -126,6 +170,8 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
   const badDiscount = Number.isNaN(parseMoney(discount)) || discountMinor > subtotal;
   const total = lines.length ? subtotal - discountMinor : parseMoney(amount) || 0;
   const hasNewCustomer = !anonymous && !customer && (newCustomer.phone.trim() || newCustomer.email.trim());
+  const identified = !anonymous && !!(customer || hasNewCustomer);
+  const consentIncomplete = identified && consents.length > 0 && purposes.length === 0;
 
   const addCustom = () => {
     const unit = parseMoney(custom.price);
@@ -136,22 +182,39 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
   const setQty = (key: string, f: (q: number) => number) => setLines((ls) => ls.map((x) => (x.key === key ? { ...x, quantity: Math.max(1, f(x.quantity)) } : x)));
 
   async function submit() {
-    setBusy(true); setError(null); setDone(null);
+    setBusy(true); setError(null); setDone(null); setNotice(null);
     try {
-      const r = await api<{ totalMinor: number; currency: string }>("/sales", { body: {
+      saleKey.current ??= newSaleKey();
+      const r = await api<SaleResult>("/sales", { headers: { "Idempotency-Key": saleKey.current }, body: {
         contactId: anonymous ? null : customer?.id ?? null,
         customer: hasNewCustomer ? { name: newCustomer.name || null, phone: newCustomer.phone || null, email: newCustomer.email || null } : null,
         items: lines.map((l) => (l.productId ? { productId: l.productId, quantity: l.quantity } : { description: l.description, quantity: l.quantity, unitAmountMinor: l.unitMinor })),
         amountMinor: lines.length ? null : total,
         discountMinor: discountMinor || null,
         currency, paymentMethod: payment, salesChannel: channel,
-        alertConsents: !anonymous && (customer || hasNewCustomer) ? consents : [],
+        alertConsents: identified && purposes.length ? consents : [],
+        alertPurposes: identified && consents.length ? purposes.flatMap((g) => CONSENT_GROUPS[g]) : [],
       } });
-      setDone(t("registered", { total: money(r.totalMinor, r.currency, locale) }));
+      saleKey.current = null;
+      setDone(t(r.replayed ? "registeredAgain" : "registered", { total: money(r.totalMinor, r.currency, locale) }));
+      if (r.consentNotGranted?.length) {
+        setNotice(t("consentKept", { list: [...new Set(r.consentNotGranted.map((x) => tm(`channels.${x.channel}`)))].join(", ") }));
+      }
       setLines([]); setAmount(""); setDiscount(""); setCustomer(null); setCustomerQuery(""); setNewCustomer({ name: "", phone: "", email: "" }); setAnonymous(false);
-      await Promise.all(["sales", "crm", "products", "stock"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
+      setConsents([]); setPurposes([]);
+      await Promise.all(["sales", "crm", "products", "stock", "contacts"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
     } catch (e) {
-      setError(e instanceof ApiError && e.status === 402 ? t("upgrade") : errorMessage(e));
+      if (e instanceof ApiError && e.status === 409 && e.body.reason === "IDEMPOTENCY_KEY_REUSED") {
+        // The previous attempt was registered with other data: never resend it silently as a new sale.
+        saleKey.current = null;
+        setError(t("attemptChanged"));
+      } else if (e instanceof ApiError && (e.code === UNAVAILABLE || e.status >= 500)) {
+        // Unknown outcome (no answer): keep the key, so trying again cannot register the sale twice.
+        setError(t("retrySafe"));
+      } else {
+        saleKey.current = null; // the API refused the sale: nothing was written, the next try is a new attempt
+        setError(e instanceof ApiError && e.status === 402 ? t("upgrade") : errorMessage(e));
+      }
     } finally { setBusy(false); }
   }
 
@@ -247,10 +310,11 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
           <Field label={t("channel")} htmlFor="sale-ch"><Select id="sale-ch" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>{SALE_CHANNELS.map((c) => <option key={c} value={c}>{t(`channels.${c}`)}</option>)}</Select></Field>
         </div>
 
-        {!anonymous && (customer || hasNewCustomer) && (
-          <fieldset className="text-sm">
-            <legend className="mb-1.5 font-medium">{t("consent")}</legend>
-            <div className="flex flex-wrap gap-4">
+        {identified && (
+          <fieldset className="space-y-2 rounded-lg border border-border p-3 text-sm">
+            <legend className="px-1 font-medium">{t("consent")}</legend>
+            <p className="text-xs text-muted-foreground">{t("consentHelp")}</p>
+            <div className="flex flex-wrap gap-4" role="group" aria-label={t("consentChannels")}>
               {["WHATSAPP", "EMAIL", "SMS"].map((ch) => (
                 <label key={ch} className="flex min-h-9 items-center gap-2">
                   <input type="checkbox" className="h-4 w-4 accent-[var(--primary)]" checked={consents.includes(ch)}
@@ -259,6 +323,16 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
                 </label>
               ))}
             </div>
+            <div className="flex flex-col gap-1" role="group" aria-label={t("consentPurposes")}>
+              {(Object.keys(CONSENT_GROUPS) as ConsentGroup[]).map((g) => (
+                <label key={g} className="flex min-h-9 items-center gap-2">
+                  <input type="checkbox" className="h-4 w-4 accent-[var(--primary)]" checked={purposes.includes(g)}
+                    onChange={(e) => setPurposes((ps) => (e.target.checked ? [...ps, g] : ps.filter((x) => x !== g)))} />
+                  {t(`consentGroups.${g}`)}
+                </label>
+              ))}
+            </div>
+            {consentIncomplete && <p className="text-xs text-[var(--warning)]">{t("consentNeedsPurpose")}</p>}
           </fieldset>
         )}
 
@@ -279,7 +353,9 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
         </div>
         {error && <Alert tone="danger" title={error} />}
         {done && <Alert tone="success" title={done}>{t("thankYouNote")}</Alert>}
-        <Button className="w-full" size="lg" disabled={!canWrite || total <= 0 || badDiscount || (!anonymous && !customer && !hasNewCustomer)} loading={busy} onClick={submit}>{t("register")}</Button>
+        {notice && <Alert tone="warning" title={notice} />}
+        <Button className="w-full" size="lg" disabled={!canWrite || total <= 0 || badDiscount || consentIncomplete || (!anonymous && !customer && !hasNewCustomer)}
+          loading={busy} onClick={submit}>{t("register")}</Button>
       </div>
     </Card>
   );

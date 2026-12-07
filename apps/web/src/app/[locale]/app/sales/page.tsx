@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Boxes, History, Package, ShoppingCart } from "lucide-react";
 import { api } from "@/lib/api";
-import { money } from "@/lib/format";
+import { money, moneyByCurrency } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { Button, Card, EmptyState, PageHeader, Spinner, Stat, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { MARKET_CURRENCY, type Entitlements, type UsageView } from "@/features/markets";
@@ -13,7 +13,7 @@ import { HistoryTab } from "@/features/pos/history";
 import { ProductsTab } from "@/features/pos/products";
 import { StockTab } from "@/features/pos/stock";
 
-interface Summary { totalMinor: number; sales: number; averageTicketMinor?: number | null; newCustomers: number; currency?: string | null }
+import type { SalesSummary } from "@/features/pos/types";
 
 /**
  * Vendocas PDV: the store registers what a customer bought elsewhere (counter, WhatsApp, Instagram) — the Vendocas does not
@@ -30,7 +30,7 @@ export default function SalesPage() {
   const allowed = legacy || features.includes("SALES_REGISTRY");
   const catalog = legacy || features.includes("PRODUCT_CATALOG");
   const currency = usage.data ? MARKET_CURRENCY[usage.data.market] : "USD";
-  const summary = useQuery({ queryKey: ["sales", "summary"], enabled: !!allowed, queryFn: () => api<Summary>("/sales/summary") });
+  const summary = useQuery({ queryKey: ["sales", "summary"], enabled: !!allowed, queryFn: () => api<SalesSummary>("/sales/summary") });
 
   if (ent.isLoading) return <Spinner />;
   if (!allowed) {
@@ -52,9 +52,12 @@ export default function SalesPage() {
     <div className="space-y-6">
       <PageHeader title={t("title")} description={t("subtitle")} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label={t("soldToday")} value={money(s?.totalMinor ?? 0, s?.currency ?? currency, locale)} />
-        <Stat label={t("count")} value={s?.sales ?? 0} />
-        <Stat label={t("avgTicket")} value={money(s?.averageTicketMinor, s?.currency ?? currency, locale)} />
+        {/* One figure per currency when the day mixes currencies: amounts of different currencies are never added. */}
+        <Stat label={t("soldToday")} value={s?.multiCurrency ? moneyByCurrency(s.byCurrency.map((c) => ({ currency: c.currency, minor: c.totalMinor })), locale)
+          : money(s?.totalMinor ?? 0, s?.currency ?? currency, locale)} />
+        <Stat label={t("count")} value={s?.sales ?? 0} hint={s?.canceled ? t("canceledCount", { n: s.canceled }) : undefined} />
+        <Stat label={t("avgTicket")} value={s?.multiCurrency ? moneyByCurrency(s.byCurrency.map((c) => ({ currency: c.currency, minor: c.averageTicketMinor })), locale)
+          : money(s?.averageTicketMinor, s?.currency ?? currency, locale)} />
         <Stat label={t("newCustomers")} value={s?.newCustomers ?? 0} />
       </div>
       <Tabs defaultValue="sell">

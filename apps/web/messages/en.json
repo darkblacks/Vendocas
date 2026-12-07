@@ -694,7 +694,7 @@
     "customItem": "Custom item",
     "unitPrice": "Price",
     "add": "Add",
-    "consent": "Customer accepts alerts on",
+    "consent": "Store messages",
     "register": "Register sale",
     "registered": "Sale of {total} registered.",
     "thankYouNote": "The \"thank you\" alert goes out automatically.",
@@ -801,7 +801,11 @@
       "noCategories": "No categories yet.",
       "choose": "Choose…",
       "lockedProducts": "Products with photos, categories, price and cost, barcode and margin are part of the Alert + Sales plan.",
-      "lockedStock": "Stock control — entries, losses, inventory counts, restock alerts and stock value — is part of the Alert + Sales plan."
+      "lockedStock": "Stock control — entries, losses, inventory counts, restock alerts and stock value — is part of the Alert + Sales plan.",
+      "lookupFailed": "Could not look up code {code}. Check the connection and scan again.",
+      "searchFailed": "Could not search the products.",
+      "retry": "Try again",
+      "refine": "Showing the first results. Type part of the name, the SKU or scan the code to find others."
     },
     "history": {
       "from": "From",
@@ -826,7 +830,8 @@
       "reason": "Reason (optional)",
       "cancel": "Cancel sale",
       "keep": "Keep sale",
-      "managerOnly": "Only the owner or an admin can cancel a sale."
+      "managerOnly": "Only the owner or an admin can cancel a sale.",
+      "more": "Load more sales"
     },
     "stock": {
       "enableHint": "No product has stock control yet. Open a product in Products and turn on “Control stock for this product”.",
@@ -868,7 +873,20 @@
     },
     "anonymous": "Anonymous buyer",
     "sellAnonymous": "Sell without identifying the buyer",
-    "anonymousHelp": "The sale counts toward revenue and stock, but with no customer linked (no alerts or customer history)."
+    "anonymousHelp": "The sale counts toward revenue and stock, but with no customer linked (no alerts or customer history).",
+    "registeredAgain": "This sale was already registered ({total}). Nothing was duplicated.",
+    "retrySafe": "The server did not answer, so we can't tell whether the sale was registered. Try again: it will not be duplicated.",
+    "attemptChanged": "This sale was already registered with different data. Check the history before registering it again.",
+    "consentHelp": "Tick only what the customer agreed to now, at the counter. Without a tick, their permissions stay as they are.",
+    "consentChannels": "Accepted channels",
+    "consentPurposes": "What they agree to receive",
+    "consentGroups": {
+      "notices": "Purchase notices and reminders",
+      "offers": "Offers and news"
+    },
+    "consentNeedsPurpose": "Also choose what the customer agrees to receive.",
+    "consentKept": "Some permissions were not recorded because the customer had already refused or unsubscribed ({list}).",
+    "canceledCount": "{n} canceled"
   },
   "brand": {
     "slogan": "Every sale is the start of the next one.",
@@ -1705,7 +1723,9 @@
       "subscriptionRequired": "An active subscription is required.",
       "creditPack": "Choose one of the credit packs.",
       "noBillingCustomer": "You don't have billing set up yet.",
-      "nothingToResume": "There is nothing to resume."
+      "nothingToResume": "There is nothing to resume.",
+      "saleAttemptChanged": "This sale was already registered with different data. Check the history before registering it again.",
+      "salePurposesMissing": "Also choose what the customer agrees to receive."
     }
   }
 }

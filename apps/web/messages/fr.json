@@ -694,7 +694,7 @@
     "customItem": "Article libre",
     "unitPrice": "Prix",
     "add": "Ajouter",
-    "consent": "Le client accepte les alertes par",
+    "consent": "Messages de la boutique",
     "register": "Enregistrer la vente",
     "registered": "Vente de {total} enregistrée.",
     "thankYouNote": "L'alerte « merci » part automatiquement.",
@@ -801,7 +801,11 @@
       "noCategories": "Pas encore de catégories.",
       "choose": "Choisir…",
       "lockedProducts": "Les produits avec photo, catégorie, prix et coût, code-barres et marge font partie de l'abonnement Alerte + Ventes.",
-      "lockedStock": "Le suivi du stock — entrées, pertes, inventaires, alertes de réassort et valeur du stock — fait partie de l'abonnement Alerte + Ventes."
+      "lockedStock": "Le suivi du stock — entrées, pertes, inventaires, alertes de réassort et valeur du stock — fait partie de l'abonnement Alerte + Ventes.",
+      "lookupFailed": "Impossible de rechercher le code {code}. Vérifiez la connexion et scannez à nouveau.",
+      "searchFailed": "Impossible de rechercher les produits.",
+      "retry": "Réessayer",
+      "refine": "Premiers résultats affichés. Tapez une partie du nom, le SKU ou scannez le code pour en trouver d'autres."
     },
     "history": {
       "from": "Du",
@@ -826,7 +830,8 @@
       "reason": "Motif (facultatif)",
       "cancel": "Annuler la vente",
       "keep": "Garder la vente",
-      "managerOnly": "Seul le propriétaire ou un administrateur peut annuler une vente."
+      "managerOnly": "Seul le propriétaire ou un administrateur peut annuler une vente.",
+      "more": "Charger plus de ventes"
     },
     "stock": {
       "enableHint": "Aucun produit n'a encore de suivi de stock. Ouvrez un produit dans Produits et activez « Suivre le stock de ce produit ».",
@@ -868,7 +873,20 @@
     },
     "anonymous": "Acheteur anonyme",
     "sellAnonymous": "Vendre sans identifier l'acheteur",
-    "anonymousHelp": "La vente compte dans le chiffre d'affaires et le stock, mais sans client associé (ni alertes ni historique client)."
+    "anonymousHelp": "La vente compte dans le chiffre d'affaires et le stock, mais sans client associé (ni alertes ni historique client).",
+    "registeredAgain": "Cette vente était déjà enregistrée ({total}). Rien n'a été dupliqué.",
+    "retrySafe": "Le serveur n'a pas répondu : impossible de savoir si la vente a été enregistrée. Réessayez, elle ne sera pas dupliquée.",
+    "attemptChanged": "Cette vente a déjà été enregistrée avec d'autres données. Vérifiez l'historique avant de l'enregistrer à nouveau.",
+    "consentHelp": "Cochez seulement ce que le client vient d'accepter au comptoir. Sans case cochée, ses autorisations ne changent pas.",
+    "consentChannels": "Canaux acceptés",
+    "consentPurposes": "Ce qu'il accepte de recevoir",
+    "consentGroups": {
+      "notices": "Avis d'achat et rappels",
+      "offers": "Offres et nouveautés"
+    },
+    "consentNeedsPurpose": "Choisissez aussi ce que le client accepte de recevoir.",
+    "consentKept": "Certaines autorisations n'ont pas été enregistrées car le client avait déjà refusé ou s'était désinscrit ({list}).",
+    "canceledCount": "{n} annulée(s)"
   },
   "brand": {
     "slogan": "Chaque vente est le début de la suivante.",
@@ -1705,7 +1723,9 @@
       "subscriptionRequired": "Un abonnement actif est nécessaire.",
       "creditPack": "Choisissez l'un des packs de crédits.",
       "noBillingCustomer": "Vous n'avez pas encore de facturation configurée.",
-      "nothingToResume": "Il n'y a rien à reprendre."
+      "nothingToResume": "Il n'y a rien à reprendre.",
+      "saleAttemptChanged": "Cette vente a déjà été enregistrée avec d'autres données. Vérifiez l'historique avant de l'enregistrer à nouveau.",
+      "salePurposesMissing": "Choisissez aussi ce que le client accepte de recevoir."
     }
   }
 }

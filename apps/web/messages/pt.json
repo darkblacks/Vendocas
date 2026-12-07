@@ -694,7 +694,7 @@
     "customItem": "Item avulso",
     "unitPrice": "Preço",
     "add": "Adicionar",
-    "consent": "Cliente aceita receber alertas por",
+    "consent": "Mensagens da loja",
     "register": "Registrar venda",
     "registered": "Venda de {total} registrada.",
     "thankYouNote": "O alerta \"Obrigado pela compra\" sai automaticamente.",
@@ -801,7 +801,11 @@
       "noCategories": "Nenhuma categoria ainda.",
       "choose": "Escolha…",
       "lockedProducts": "Produtos com foto, categoria, preço e custo, código de barras e margem fazem parte do plano Alerta + Vendas.",
-      "lockedStock": "Controle de estoque — entradas, perdas, inventário, aviso de reposição e valor do estoque — faz parte do plano Alerta + Vendas."
+      "lockedStock": "Controle de estoque — entradas, perdas, inventário, aviso de reposição e valor do estoque — faz parte do plano Alerta + Vendas.",
+      "lookupFailed": "Não foi possível consultar o código {code}. Verifique a conexão e leia de novo.",
+      "searchFailed": "Não foi possível buscar os produtos.",
+      "retry": "Tentar de novo",
+      "refine": "Mostrando os primeiros resultados. Digite parte do nome, o SKU ou leia o código para achar outros."
     },
     "history": {
       "from": "De",
@@ -826,7 +830,8 @@
       "reason": "Motivo (opcional)",
       "cancel": "Cancelar venda",
       "keep": "Manter venda",
-      "managerOnly": "Só o dono ou um administrador pode cancelar uma venda."
+      "managerOnly": "Só o dono ou um administrador pode cancelar uma venda.",
+      "more": "Carregar mais vendas"
     },
     "stock": {
       "enableHint": "Nenhum produto tem controle de estoque ainda. Abra um produto em Produtos e ligue “Controlar estoque deste produto”.",
@@ -868,7 +873,20 @@
     },
     "anonymous": "Comprador anônimo",
     "sellAnonymous": "Vender sem identificar o comprador",
-    "anonymousHelp": "A venda entra no faturamento e no estoque, mas sem cliente vinculado (sem alertas nem histórico de cliente)."
+    "anonymousHelp": "A venda entra no faturamento e no estoque, mas sem cliente vinculado (sem alertas nem histórico de cliente).",
+    "registeredAgain": "Esta venda já estava registrada ({total}). Nada foi duplicado.",
+    "retrySafe": "Não tivemos resposta do servidor, então não dá para saber se a venda foi registrada. Tente de novo: ela não será duplicada.",
+    "attemptChanged": "Esta venda já foi registrada com outros dados. Confira o histórico antes de registrar de novo.",
+    "consentHelp": "Marque só o que o cliente aceitou agora, no balcão. Sem marcação, nada muda nas autorizações dele.",
+    "consentChannels": "Canais aceitos",
+    "consentPurposes": "O que ele aceita receber",
+    "consentGroups": {
+      "notices": "Avisos da compra e lembretes",
+      "offers": "Ofertas e novidades"
+    },
+    "consentNeedsPurpose": "Escolha também o que o cliente aceita receber.",
+    "consentKept": "Algumas autorizações não foram gravadas porque o cliente já tinha recusado ou se descadastrado ({list}).",
+    "canceledCount": "{n} cancelada(s)"
   },
   "brand": {
     "slogan": "Toda venda é o começo da próxima.",
@@ -1705,7 +1723,9 @@
       "subscriptionRequired": "É preciso ter uma assinatura ativa.",
       "creditPack": "Escolha um dos pacotes de créditos.",
       "noBillingCustomer": "Você ainda não tem cobrança cadastrada.",
-      "nothingToResume": "Não há nada para retomar."
+      "nothingToResume": "Não há nada para retomar.",
+      "saleAttemptChanged": "Esta venda já foi registrada com outros dados. Confira o histórico antes de registrar de novo.",
+      "salePurposesMissing": "Escolha também o que o cliente aceita receber."
     }
   }
 }

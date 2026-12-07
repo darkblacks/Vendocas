@@ -694,7 +694,7 @@
     "customItem": "Freier Artikel",
     "unitPrice": "Preis",
     "add": "Hinzufügen",
-    "consent": "Kunde akzeptiert Hinweise per",
+    "consent": "Nachrichten des Geschäfts",
     "register": "Verkauf erfassen",
     "registered": "Verkauf über {total} erfasst.",
     "thankYouNote": "Der „Danke“-Hinweis geht automatisch raus.",
@@ -801,7 +801,11 @@
       "noCategories": "Noch keine Kategorien.",
       "choose": "Auswählen…",
       "lockedProducts": "Produkte mit Foto, Kategorie, Preis und Einkaufspreis, Barcode und Marge sind Teil des Tarifs Hinweis + Verkauf.",
-      "lockedStock": "Lagerverwaltung — Zugänge, Verluste, Inventur, Nachbestell-Hinweise und Lagerwert — ist Teil des Tarifs Hinweis + Verkauf."
+      "lockedStock": "Lagerverwaltung — Zugänge, Verluste, Inventur, Nachbestell-Hinweise und Lagerwert — ist Teil des Tarifs Hinweis + Verkauf.",
+      "lookupFailed": "Code {code} konnte nicht abgefragt werden. Prüfen Sie die Verbindung und scannen Sie erneut.",
+      "searchFailed": "Produkte konnten nicht gesucht werden.",
+      "retry": "Erneut versuchen",
+      "refine": "Die ersten Ergebnisse werden angezeigt. Tippen Sie einen Namensteil, die SKU oder scannen Sie den Code, um weitere zu finden."
     },
     "history": {
       "from": "Von",
@@ -826,7 +830,8 @@
       "reason": "Grund (optional)",
       "cancel": "Verkauf stornieren",
       "keep": "Verkauf behalten",
-      "managerOnly": "Nur der Inhaber oder ein Administrator kann einen Verkauf stornieren."
+      "managerOnly": "Nur der Inhaber oder ein Administrator kann einen Verkauf stornieren.",
+      "more": "Weitere Verkäufe laden"
     },
     "stock": {
       "enableHint": "Noch kein Produkt hat eine Lagerführung. Öffnen Sie ein Produkt unter Produkte und schalten Sie „Lagerbestand für dieses Produkt führen“ ein.",
@@ -868,7 +873,20 @@
     },
     "anonymous": "Anonymer Käufer",
     "sellAnonymous": "Ohne Käuferangabe verkaufen",
-    "anonymousHelp": "Der Verkauf zählt für Umsatz und Bestand, aber ohne verknüpften Kunden (keine Alerts, keine Kundenhistorie)."
+    "anonymousHelp": "Der Verkauf zählt für Umsatz und Bestand, aber ohne verknüpften Kunden (keine Alerts, keine Kundenhistorie).",
+    "registeredAgain": "Dieser Verkauf war bereits erfasst ({total}). Nichts wurde doppelt angelegt.",
+    "retrySafe": "Der Server hat nicht geantwortet, daher ist unklar, ob der Verkauf erfasst wurde. Versuchen Sie es erneut: Er wird nicht doppelt erfasst.",
+    "attemptChanged": "Dieser Verkauf wurde bereits mit anderen Daten erfasst. Prüfen Sie den Verlauf, bevor Sie ihn erneut erfassen.",
+    "consentHelp": "Kreuzen Sie nur an, was der Kunde jetzt an der Kasse zugestimmt hat. Ohne Häkchen bleiben seine Einwilligungen unverändert.",
+    "consentChannels": "Akzeptierte Kanäle",
+    "consentPurposes": "Was er erhalten möchte",
+    "consentGroups": {
+      "notices": "Kaufhinweise und Erinnerungen",
+      "offers": "Angebote und Neuigkeiten"
+    },
+    "consentNeedsPurpose": "Wählen Sie auch, was der Kunde erhalten möchte.",
+    "consentKept": "Einige Einwilligungen wurden nicht gespeichert, weil der Kunde zuvor abgelehnt oder sich abgemeldet hatte ({list}).",
+    "canceledCount": "{n} storniert"
   },
   "brand": {
     "slogan": "Jeder Verkauf ist der Anfang des nächsten.",
@@ -1705,7 +1723,9 @@
       "subscriptionRequired": "Ein aktives Abo ist erforderlich.",
       "creditPack": "Wählen Sie eines der Guthabenpakete.",
       "noBillingCustomer": "Sie haben noch keine Abrechnung eingerichtet.",
-      "nothingToResume": "Es gibt nichts fortzusetzen."
+      "nothingToResume": "Es gibt nichts fortzusetzen.",
+      "saleAttemptChanged": "Dieser Verkauf wurde bereits mit anderen Daten erfasst. Prüfen Sie den Verlauf, bevor Sie ihn erneut erfassen.",
+      "salePurposesMissing": "Wählen Sie auch, was der Kunde erhalten möchte."
     }
   }
 }

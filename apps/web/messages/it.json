@@ -694,7 +694,7 @@
     "customItem": "Articolo libero",
     "unitPrice": "Prezzo",
     "add": "Aggiungi",
-    "consent": "Il cliente accetta avvisi via",
+    "consent": "Messaggi del negozio",
     "register": "Registra vendita",
     "registered": "Vendita di {total} registrata.",
     "thankYouNote": "L'avviso di «grazie» parte in automatico.",
@@ -801,7 +801,11 @@
       "noCategories": "Ancora nessuna categoria.",
       "choose": "Scegli…",
       "lockedProducts": "I prodotti con foto, categoria, prezzo e costo, codice a barre e margine fanno parte del piano Avviso + Vendite.",
-      "lockedStock": "La gestione del magazzino — carichi, perdite, inventari, avvisi di riordino e valore del magazzino — fa parte del piano Avviso + Vendite."
+      "lockedStock": "La gestione del magazzino — carichi, perdite, inventari, avvisi di riordino e valore del magazzino — fa parte del piano Avviso + Vendite.",
+      "lookupFailed": "Impossibile cercare il codice {code}. Controlla la connessione e scansiona di nuovo.",
+      "searchFailed": "Impossibile cercare i prodotti.",
+      "retry": "Riprova",
+      "refine": "Mostrati i primi risultati. Digita parte del nome, lo SKU o scansiona il codice per trovarne altri."
     },
     "history": {
       "from": "Dal",
@@ -826,7 +830,8 @@
       "reason": "Motivo (facoltativo)",
       "cancel": "Annulla vendita",
       "keep": "Mantieni vendita",
-      "managerOnly": "Solo il titolare o un amministratore può annullare una vendita."
+      "managerOnly": "Solo il titolare o un amministratore può annullare una vendita.",
+      "more": "Carica altre vendite"
     },
     "stock": {
       "enableHint": "Nessun prodotto ha ancora la gestione del magazzino. Apri un prodotto in Prodotti e attiva «Gestisci il magazzino di questo prodotto».",
@@ -868,7 +873,20 @@
     },
     "anonymous": "Acquirente anonimo",
     "sellAnonymous": "Vendi senza identificare l'acquirente",
-    "anonymousHelp": "La vendita conta per fatturato e magazzino, ma senza cliente collegato (niente avvisi né storico cliente)."
+    "anonymousHelp": "La vendita conta per fatturato e magazzino, ma senza cliente collegato (niente avvisi né storico cliente).",
+    "registeredAgain": "Questa vendita era già registrata ({total}). Nulla è stato duplicato.",
+    "retrySafe": "Il server non ha risposto, quindi non sappiamo se la vendita è stata registrata. Riprova: non verrà duplicata.",
+    "attemptChanged": "Questa vendita è già stata registrata con altri dati. Controlla lo storico prima di registrarla di nuovo.",
+    "consentHelp": "Spunta solo ciò che il cliente ha accettato ora, alla cassa. Senza spunta, le sue autorizzazioni non cambiano.",
+    "consentChannels": "Canali accettati",
+    "consentPurposes": "Cosa accetta di ricevere",
+    "consentGroups": {
+      "notices": "Avvisi d'acquisto e promemoria",
+      "offers": "Offerte e novità"
+    },
+    "consentNeedsPurpose": "Scegli anche cosa il cliente accetta di ricevere.",
+    "consentKept": "Alcune autorizzazioni non sono state registrate perché il cliente aveva già rifiutato o si era disiscritto ({list}).",
+    "canceledCount": "{n} annullata/e"
   },
   "brand": {
     "slogan": "Ogni vendita è l'inizio della prossima.",
@@ -1705,7 +1723,9 @@
       "subscriptionRequired": "Serve un abbonamento attivo.",
       "creditPack": "Scegli uno dei pacchetti di crediti.",
       "noBillingCustomer": "Non hai ancora una fatturazione configurata.",
-      "nothingToResume": "Non c'è nulla da riprendere."
+      "nothingToResume": "Non c'è nulla da riprendere.",
+      "saleAttemptChanged": "Questa vendita è già stata registrata con altri dati. Controlla lo storico prima di registrarla di nuovo.",
+      "salePurposesMissing": "Scegli anche cosa il cliente accetta di ricevere."
     }
   }
 }

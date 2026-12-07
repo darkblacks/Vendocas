@@ -30,23 +30,35 @@ public class SalesController {
         this.jdbc = jdbc;
     }
 
+    /**
+     * Registers a sale. Send an {@code Idempotency-Key} (8–100 of A-Z a-z 0-9 _ -) per sale attempt and the same key when
+     * resending after a lost response: the API then returns the sale already registered ({@code replayed=true}) instead of
+     * a second one; the same key with different data is a 409.
+     */
     @PostMapping("/sales")
     @RequiresPermission(Permission.CONTACTS_WRITE)
-    public SalesService.SaleResult register(@Valid @RequestBody SalesService.SaleInput in) {
+    public SalesService.SaleResult register(@Valid @RequestBody SalesService.SaleInput in,
+                                            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
         var t = TenantContext.current();
-        return sales.register(t.orgId(), t.userId(), in);
+        return sales.register(t.orgId(), t.userId(), in, idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.trim());
     }
 
-    /** Sales of a day (default: today in the store's time zone) or of a [from, to) range given as dates. */
+    /**
+     * Sales of a day (default: today in the store's time zone) or of a [from, to) range given as dates, newest first.
+     * Pages: {@code limit} (1–1000, default 1000) and, for the next page, the last row's {@code beforeOccurredAt} +
+     * {@code beforeId} (stable order by occurredAt, id).
+     */
     @GetMapping("/sales")
     @RequiresPermission(Permission.CONTACTS_READ)
     public List<SalesService.SaleView> list(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
                                             @RequestParam(required = false) String salesChannel,
                                             @RequestParam(required = false) @jakarta.validation.constraints.Pattern(regexp = "COMPLETED|CANCELED") String status,
-                                            @RequestParam(required = false) String q) {
+                                            @RequestParam(required = false) String q,
+                                            @RequestParam(required = false) Instant beforeOccurredAt, @RequestParam(required = false) UUID beforeId,
+                                            @RequestParam(defaultValue = "1000") @jakarta.validation.constraints.Min(1) @jakarta.validation.constraints.Max(1000) int limit) {
         UUID org = TenantContext.current().orgId();
         Instant[] range = range(org, from, to);
-        return sales.list(org, range[0], range[1], salesChannel, status, q);
+        return sales.list(org, range[0], range[1], salesChannel, status, q, beforeOccurredAt, beforeId, limit);
     }
 
     @GetMapping("/sales/{id}")

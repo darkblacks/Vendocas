@@ -47,10 +47,10 @@ export async function refreshAccessToken(): Promise<string | null> {
   return refreshing;
 }
 
-type Options = { method?: string; body?: unknown; form?: FormData; tenant?: boolean; retry?: boolean };
+type Options = { method?: string; body?: unknown; form?: FormData; tenant?: boolean; retry?: boolean; headers?: Record<string, string> };
 
 export async function api<T = unknown>(path: string, opts: Options = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...opts.headers };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (opts.tenant !== false && organizationId) headers["X-Organization-Id"] = organizationId;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -110,6 +110,8 @@ export const ERROR_DETAILS: Record<string, string> = {
   "Choose one of the available credit packs": "creditPack",
   "No billing customer yet": "noBillingCustomer",
   "Nothing to resume": "nothingToResume",
+  "This sale attempt was already registered with different data; start a new sale": "saleAttemptChanged",
+  "Choose which messages the customer agreed to receive (alertPurposes)": "salePurposesMissing",
 };
 
 export function errorMessage(e: unknown): string {

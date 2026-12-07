@@ -55,12 +55,20 @@ public class CatalogController {
     }
 
     // ---- products
-    /** Search by name, SKU or exact barcode (what a scanner types). */
+    /** Search by name, SKU or exact barcode (what a scanner types); pages of {@code limit} (1–1000) from {@code offset}, ordered by name. */
     @GetMapping("/products")
     @RequiresPermission(Permission.CONTACTS_READ)
     public List<ProductService.ProductView> list(@RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean includeInactive,
-                                                 @RequestParam(required = false) UUID categoryId, @RequestParam(defaultValue = "false") boolean lowStock) {
-        return products.products(TenantContext.current().orgId(), q == null || q.isBlank() ? null : q, includeInactive, categoryId, lowStock);
+                                                 @RequestParam(required = false) UUID categoryId, @RequestParam(defaultValue = "false") boolean lowStock,
+                                                 @RequestParam(defaultValue = "1000") int limit, @RequestParam(defaultValue = "0") int offset) {
+        return products.products(TenantContext.current().orgId(), q == null || q.isBlank() ? null : q, includeInactive, categoryId, lowStock, limit, offset);
+    }
+
+    /** Barcode scanner: the active product with exactly this barcode (or SKU); 404 if none. */
+    @GetMapping("/products/lookup")
+    @RequiresPermission(Permission.CONTACTS_READ)
+    public ProductService.ProductView lookup(@RequestParam String code) {
+        return products.lookup(TenantContext.current().orgId(), code);
     }
 
     @GetMapping("/products/{id}")

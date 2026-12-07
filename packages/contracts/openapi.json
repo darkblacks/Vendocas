@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost:8080",
+            "url": "http://e2e-api:8080",
             "description": "Generated server url"
         }
     ],
@@ -251,12 +251,69 @@
                 }
             }
         },
+        "/internal/commercial/coupons/{id}": {
+            "put": {
+                "tags": [
+                    "coupons-controller"
+                ],
+                "operationId": "update",
+                "parameters": [
+                    {
+                        "name": "X-Control-Admin-Token",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Control-Actor",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCoupon"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/templates/{id}": {
             "put": {
                 "tags": [
                     "templates"
                 ],
-                "operationId": "update",
+                "operationId": "update_1",
                 "parameters": [
                     {
                         "name": "id",
@@ -319,7 +376,7 @@
                 "tags": [
                     "sales"
                 ],
-                "operationId": "update_1",
+                "operationId": "update_2",
                 "parameters": [
                     {
                         "name": "id",
@@ -449,7 +506,7 @@
                 "tags": [
                     "organizations"
                 ],
-                "operationId": "update_2",
+                "operationId": "update_3",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -657,7 +714,7 @@
                 "tags": [
                     "crm"
                 ],
-                "operationId": "update_3",
+                "operationId": "update_4",
                 "parameters": [
                     {
                         "name": "id",
@@ -720,7 +777,7 @@
                 "tags": [
                     "crm"
                 ],
-                "operationId": "update_4",
+                "operationId": "update_5",
                 "parameters": [
                     {
                         "name": "id",
@@ -856,7 +913,7 @@
                 "tags": [
                     "contacts"
                 ],
-                "operationId": "update_5",
+                "operationId": "update_6",
                 "parameters": [
                     {
                         "name": "id",
@@ -1036,7 +1093,7 @@
                 "tags": [
                     "campaigns"
                 ],
-                "operationId": "update_6",
+                "operationId": "update_7",
                 "parameters": [
                     {
                         "name": "id",
@@ -1284,6 +1341,82 @@
                 }
             }
         },
+        "/internal/commercial/coupons": {
+            "get": {
+                "tags": [
+                    "coupons-controller"
+                ],
+                "operationId": "list",
+                "parameters": [
+                    {
+                        "name": "X-Control-Admin-Token",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "coupons-controller"
+                ],
+                "operationId": "create",
+                "parameters": [
+                    {
+                        "name": "X-Control-Admin-Token",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "X-Control-Actor",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateCoupon"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/track": {
             "post": {
                 "tags": [
@@ -1320,7 +1453,7 @@
                 "tags": [
                     "templates"
                 ],
-                "operationId": "list",
+                "operationId": "list_1",
                 "parameters": [
                     {
                         "name": "channel",
@@ -1351,7 +1484,7 @@
                 "tags": [
                     "templates"
                 ],
-                "operationId": "create",
+                "operationId": "create_1",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -1409,7 +1542,7 @@
                 "tags": [
                     "support"
                 ],
-                "operationId": "list_1",
+                "operationId": "list_2",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1465,7 +1598,7 @@
                 "tags": [
                     "sales"
                 ],
-                "operationId": "list_2",
+                "operationId": "list_3",
                 "parameters": [
                     {
                         "name": "from",
@@ -1509,6 +1642,36 @@
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    {
+                        "name": "beforeOccurredAt",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "beforeId",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1000,
+                            "maximum": 1000,
+                            "minimum": 1
+                        }
                     }
                 ],
                 "responses": {
@@ -1532,6 +1695,16 @@
                     "sales"
                 ],
                 "operationId": "register",
+                "parameters": [
+                    {
+                        "name": "Idempotency-Key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -1692,7 +1865,7 @@
                 "tags": [
                     "sales"
                 ],
-                "operationId": "list_3",
+                "operationId": "list_4",
                 "parameters": [
                     {
                         "name": "q",
@@ -1728,6 +1901,26 @@
                             "type": "boolean",
                             "default": false
                         }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 1000
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int32",
+                            "default": 0
+                        }
                     }
                 ],
                 "responses": {
@@ -1750,7 +1943,7 @@
                 "tags": [
                     "sales"
                 ],
-                "operationId": "create_1",
+                "operationId": "create_2",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -1951,7 +2144,7 @@
                 "tags": [
                     "privacy"
                 ],
-                "operationId": "list_4",
+                "operationId": "list_5",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -1972,7 +2165,7 @@
                 "tags": [
                     "privacy"
                 ],
-                "operationId": "create_2",
+                "operationId": "create_3",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2038,7 +2231,7 @@
                 "tags": [
                     "organizations"
                 ],
-                "operationId": "create_3",
+                "operationId": "create_4",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2246,7 +2439,7 @@
                 "tags": [
                     "media"
                 ],
-                "operationId": "list_5",
+                "operationId": "list_6",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2604,7 +2797,7 @@
                 "tags": [
                     "crm"
                 ],
-                "operationId": "list_6",
+                "operationId": "list_7",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -2625,7 +2818,7 @@
                 "tags": [
                     "crm"
                 ],
-                "operationId": "create_4",
+                "operationId": "create_5",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2721,7 +2914,7 @@
                 "tags": [
                     "crm"
                 ],
-                "operationId": "create_5",
+                "operationId": "create_6",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -2833,7 +3026,7 @@
                 "tags": [
                     "contacts"
                 ],
-                "operationId": "list_7",
+                "operationId": "list_8",
                 "parameters": [
                     {
                         "name": "q",
@@ -2923,7 +3116,7 @@
                 "tags": [
                     "contacts"
                 ],
-                "operationId": "create_6",
+                "operationId": "create_7",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -3300,7 +3493,7 @@
                 "tags": [
                     "campaigns"
                 ],
-                "operationId": "list_8",
+                "operationId": "list_9",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -3321,7 +3514,7 @@
                 "tags": [
                     "campaigns"
                 ],
-                "operationId": "create_7",
+                "operationId": "create_8",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -3554,12 +3747,42 @@
                 }
             }
         },
+        "/api/v1/billing/coupons/check": {
+            "post": {
+                "tags": [
+                    "billing"
+                ],
+                "operationId": "checkCoupon",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CouponCheckRequest"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Quote"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/automations": {
             "get": {
                 "tags": [
                     "automations"
                 ],
-                "operationId": "list_9",
+                "operationId": "list_10",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -3580,7 +3803,7 @@
                 "tags": [
                     "automations"
                 ],
-                "operationId": "create_8",
+                "operationId": "create_9",
                 "requestBody": {
                     "content": {
                         "application/json": {
@@ -4480,7 +4703,7 @@
                 "tags": [
                     "conversations"
                 ],
-                "operationId": "update_7",
+                "operationId": "update_8",
                 "parameters": [
                     {
                         "name": "id",
@@ -4579,7 +4802,7 @@
                 "tags": [
                     "merchants-controller"
                 ],
-                "operationId": "list_10",
+                "operationId": "list_11",
                 "parameters": [
                     {
                         "name": "X-Control-Admin-Token",
@@ -4738,6 +4961,45 @@
                         "required": false,
                         "schema": {
                             "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/internal/commercial/coupons/{id}/redemptions": {
+            "get": {
+                "tags": [
+                    "coupons-controller"
+                ],
+                "operationId": "redemptions",
+                "parameters": [
+                    {
+                        "name": "X-Control-Admin-Token",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
                         }
                     }
                 ],
@@ -4990,7 +5252,7 @@
                 "tags": [
                     "markets"
                 ],
-                "operationId": "list_11",
+                "operationId": "list_12",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -5071,6 +5333,36 @@
                 }
             }
         },
+        "/api/v1/products/lookup": {
+            "get": {
+                "tags": [
+                    "sales"
+                ],
+                "operationId": "lookup",
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "*/*": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProductView"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/privacy/contacts/{contactId}/export": {
             "get": {
                 "tags": [
@@ -5142,7 +5434,7 @@
                 "tags": [
                     "notifications"
                 ],
-                "operationId": "list_12",
+                "operationId": "list_13",
                 "parameters": [
                     {
                         "name": "unread",
@@ -5176,7 +5468,7 @@
                 "tags": [
                     "messages"
                 ],
-                "operationId": "list_13",
+                "operationId": "list_14",
                 "parameters": [
                     {
                         "name": "status",
@@ -5681,7 +5973,7 @@
                 "tags": [
                     "channels"
                 ],
-                "operationId": "list_14",
+                "operationId": "list_15",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6237,7 +6529,7 @@
                 "tags": [
                     "audit"
                 ],
-                "operationId": "list_15",
+                "operationId": "list_16",
                 "responses": {
                     "200": {
                         "description": "OK",
@@ -6804,6 +7096,31 @@
                     "expectedVersion": {
                         "type": "integer",
                         "format": "int64"
+                    }
+                }
+            },
+            "UpdateCoupon": {
+                "type": "object",
+                "properties": {
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "maxRedemptions": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "clearExpiry": {
+                        "type": "boolean"
+                    },
+                    "stripeCouponId": {
+                        "type": "string"
                     }
                 }
             },
@@ -8462,6 +8779,38 @@
                     "countryCode"
                 ]
             },
+            "CreateCoupon": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "percentOff": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "planCodes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "maxRedemptions": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "stripeCouponId": {
+                        "type": "string"
+                    }
+                }
+            },
             "Identity": {
                 "type": "object",
                 "properties": {
@@ -8683,13 +9032,38 @@
                         "items": {
                             "type": "string",
                             "pattern": "EMAIL|WHATSAPP|SMS"
-                        }
+                        },
+                        "maxItems": 3,
+                        "minItems": 0
+                    },
+                    "alertPurposes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "TRANSACTIONAL|SERVICE_REMINDER|MARKETING|REACTIVATION"
+                        },
+                        "maxItems": 4,
+                        "minItems": 0
                     }
                 },
                 "required": [
                     "paymentMethod",
                     "salesChannel"
                 ]
+            },
+            "ConsentSkipped": {
+                "type": "object",
+                "properties": {
+                    "channel": {
+                        "type": "string"
+                    },
+                    "purpose": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                }
             },
             "SaleResult": {
                 "type": "object",
@@ -8708,6 +9082,15 @@
                     },
                     "currency": {
                         "type": "string"
+                    },
+                    "replayed": {
+                        "type": "boolean"
+                    },
+                    "consentNotGranted": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ConsentSkipped"
+                        }
                     }
                 }
             },
@@ -9604,6 +9987,11 @@
                         "type": "string",
                         "minLength": 1,
                         "pattern": "CARD|INVOICE"
+                    },
+                    "couponCode": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "minLength": 0
                     }
                 },
                 "required": [
@@ -9669,6 +10057,16 @@
                     },
                     "pendingPlanCode": {
                         "type": "string"
+                    },
+                    "couponCode": {
+                        "type": "string"
+                    },
+                    "percentOff": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "complimentary": {
+                        "type": "boolean"
                     }
                 }
             },
@@ -9683,6 +10081,42 @@
                 "required": [
                     "planCode"
                 ]
+            },
+            "CouponCheckRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "maxLength": 40,
+                        "minLength": 0
+                    },
+                    "planCode": {
+                        "type": "string",
+                        "minLength": 1
+                    }
+                },
+                "required": [
+                    "code",
+                    "planCode"
+                ]
+            },
+            "Quote": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "percentOff": {
+                        "type": "integer",
+                        "format": "int32"
+                    },
+                    "planCode": {
+                        "type": "string"
+                    },
+                    "complimentary": {
+                        "type": "boolean"
+                    }
+                }
             },
             "TestRunRequest": {
                 "type": "object",
@@ -10202,6 +10636,26 @@
                     }
                 }
             },
+            "CurrencyValue": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string"
+                    },
+                    "products": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "valueAtCostMinor": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "valueAtPriceMinor": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            },
             "StockSummary": {
                 "type": "object",
                 "properties": {
@@ -10235,6 +10689,15 @@
                     "withoutCost": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "multiCurrency": {
+                        "type": "boolean"
+                    },
+                    "byCurrency": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CurrencyValue"
+                        }
                     }
                 }
             },
@@ -10333,6 +10796,40 @@
                     }
                 }
             },
+            "CurrencyTotals": {
+                "type": "object",
+                "properties": {
+                    "currency": {
+                        "type": "string"
+                    },
+                    "totalMinor": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "sales": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "averageTicketMinor": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "byChannel": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    "byPayment": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                }
+            },
             "SalesSummary": {
                 "type": "object",
                 "properties": {
@@ -10376,6 +10873,19 @@
                             "type": "integer",
                             "format": "int64"
                         }
+                    },
+                    "multiCurrency": {
+                        "type": "boolean"
+                    },
+                    "byCurrency": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CurrencyTotals"
+                        }
+                    },
+                    "canceled": {
+                        "type": "integer",
+                        "format": "int64"
                     }
                 }
             },
@@ -10407,6 +10917,9 @@
                     "marginMinor": {
                         "type": "integer",
                         "format": "int64"
+                    },
+                    "currency": {
+                        "type": "string"
                     }
                 }
             },
@@ -11391,10 +11904,39 @@
                     "float": {
                         "type": "boolean"
                     },
-                    "pojo": {
+                    "integralNumber": {
                         "type": "boolean"
                     },
+                    "string": {
+                        "type": "boolean"
+                    },
+                    "valueNode": {
+                        "type": "boolean"
+                    },
+                    "container": {
+                        "type": "boolean"
+                    },
+                    "missingNode": {
+                        "type": "boolean"
+                    },
+                    "nodeType": {
+                        "type": "string",
+                        "enum": [
+                            "ARRAY",
+                            "BINARY",
+                            "BOOLEAN",
+                            "MISSING",
+                            "NULL",
+                            "NUMBER",
+                            "OBJECT",
+                            "POJO",
+                            "STRING"
+                        ]
+                    },
                     "floatingPointNumber": {
+                        "type": "boolean"
+                    },
+                    "pojo": {
                         "type": "boolean"
                     },
                     "short": {
@@ -11423,35 +11965,6 @@
                         "type": "boolean"
                     },
                     "binary": {
-                        "type": "boolean"
-                    },
-                    "valueNode": {
-                        "type": "boolean"
-                    },
-                    "container": {
-                        "type": "boolean"
-                    },
-                    "missingNode": {
-                        "type": "boolean"
-                    },
-                    "nodeType": {
-                        "type": "string",
-                        "enum": [
-                            "ARRAY",
-                            "BINARY",
-                            "BOOLEAN",
-                            "MISSING",
-                            "NULL",
-                            "NUMBER",
-                            "OBJECT",
-                            "POJO",
-                            "STRING"
-                        ]
-                    },
-                    "string": {
-                        "type": "boolean"
-                    },
-                    "integralNumber": {
                         "type": "boolean"
                     },
                     "number": {
@@ -11843,10 +12356,16 @@
             "EventView": {
                 "type": "object",
                 "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
                     "fromStatus": {
                         "type": "string"
                     },
                     "toStatus": {
+                        "type": "string"
+                    },
+                    "planName": {
                         "type": "string"
                     },
                     "reason": {

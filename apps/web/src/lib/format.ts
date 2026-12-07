@@ -27,3 +27,8 @@ export function humanize(code: string | null | undefined): string {
   const s = code.replaceAll("_", " ").toLowerCase();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** "R$ 100,00 · US$ 100,00": amounts of several currencies side by side, never added together. */
+export function moneyByCurrency(rows: { currency: string; minor: number | null | undefined }[], locale?: string): string {
+  return rows.length ? rows.map((r) => money(r.minor ?? 0, r.currency, locale)).join(" · ") : "—";
+}

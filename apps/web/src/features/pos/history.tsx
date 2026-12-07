@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { api, errorMessage } from "@/lib/api";
-import { money } from "@/lib/format";
+import { money, moneyByCurrency } from "@/lib/format";
 import { useCan } from "@/lib/auth";
 import { Link } from "@/i18n/navigation";
 import { Alert, Badge, Button, Card, CardTitle, Dialog, DialogContent, Field, Input, Select, Spinner, Textarea } from "@/components/ui";
-import type { ProductSales, SaleDetail, SaleRow } from "./types";
+import type { ProductSales, SaleDetail, SaleRow, SalesSummary } from "./types";
+
+const HISTORY_PAGE = 50;
 
 /** yyyy-mm-dd of "now" in the store's time zone (the API counts days in that zone, not the browser's). */
 const todayIn = (timeZone?: string) => {
@@ -30,10 +32,19 @@ export function HistoryTab({ catalog }: { catalog: boolean }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const params = new URLSearchParams({ from, to, ...(status ? { status } : {}), ...(q.trim().length >= 2 ? { q: q.trim() } : {}) }).toString();
-  const sales = useQuery({ queryKey: ["sales", "history", params], enabled: !!from && !!to, queryFn: () => api<SaleRow[]>(`/sales?${params}`) });
+  // Pages of the period, newest first; the next page starts after the last row seen (stable order by time, then id).
+  const pages = useInfiniteQuery({
+    queryKey: ["sales", "history", params], enabled: !!from && !!to, initialPageParam: "",
+    queryFn: ({ pageParam }) => api<SaleRow[]>(`/sales?${params}&limit=${HISTORY_PAGE}${pageParam}`),
+    getNextPageParam: (last) => {
+      const end = last.length === HISTORY_PAGE ? last[last.length - 1] : undefined;
+      return end ? `&beforeOccurredAt=${encodeURIComponent(end.occurredAt)}&beforeId=${end.id}` : undefined;
+    },
+  });
+  const sales = { data: pages.data?.pages.flat(), isLoading: pages.isLoading };
+  // Totals of the whole period come from the API (per currency), not from the rows loaded so far.
+  const totals = useQuery({ queryKey: ["sales", "summary", from, to], enabled: !!from && !!to, queryFn: () => api<SalesSummary>(`/sales/summary?from=${from}&to=${to}`) });
   const byProduct = useQuery({ queryKey: ["sales", "by-product", from, to], enabled: catalog && !!from && !!to, queryFn: () => api<ProductSales[]>(`/sales/by-product?from=${from}&to=${to}`) });
-  const completed = sales.data?.filter((s) => s.status === "COMPLETED") ?? [];
-  const currency = sales.data?.[0]?.currency;
   const dt = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" });
 
   return (
@@ -52,7 +63,8 @@ export function HistoryTab({ catalog }: { catalog: boolean }) {
       <Card className="p-0">
         <div className="flex flex-wrap items-baseline justify-between gap-2 p-5 pb-3">
           <CardTitle>{t("history.title")}</CardTitle>
-          {sales.data && <span className="text-sm text-muted-foreground">{t("history.totals", { n: completed.length, total: money(completed.reduce((n, s) => n + s.totalMinor, 0), currency ?? "BRL", locale) })}</span>}
+          {totals.data && <span className="text-sm text-muted-foreground">{t("history.totals", { n: totals.data.sales,
+            total: moneyByCurrency(totals.data.byCurrency.map((c) => ({ currency: c.currency, minor: c.totalMinor })), locale) })}</span>}
         </div>
         {sales.isLoading && <div className="p-5"><Spinner /></div>}
         {sales.data?.length === 0 && <p className="px-5 pb-5 text-sm text-muted-foreground">{t("history.none")}</p>}
@@ -82,6 +94,12 @@ export function HistoryTab({ catalog }: { catalog: boolean }) {
             </table>
           </div>
         )}
+        {pages.hasNextPage && (
+          <div className="border-t border-border p-3 text-center">
+            <Button variant="outline" size="sm" loading={pages.isFetchingNextPage} onClick={() => pages.fetchNextPage()}>{t("history.more")}</Button>
+          </div>
+        )}
+        {pages.isError && <div className="p-5"><Alert tone="danger" title={errorMessage(pages.error)} /></div>}
       </Card>
 
       {catalog && (
@@ -96,13 +114,13 @@ export function HistoryTab({ catalog }: { catalog: boolean }) {
                 </tr></thead>
                 <tbody className="divide-y divide-border">
                   {byProduct.data.map((p) => (
-                    <tr key={(p.productId ?? "") + p.name}>
+                    <tr key={(p.productId ?? "") + p.name + p.currency}>
                       <td className="px-5 py-2.5">{p.name}</td>
                       <td className="px-5 py-2.5 text-muted-foreground">{p.category ?? "—"}</td>
                       <td className="px-5 py-2.5 text-right tabular-nums">{p.quantity}</td>
-                      <td className="px-5 py-2.5 text-right tabular-nums">{money(p.revenueMinor, currency ?? "BRL", locale)}</td>
+                      <td className="px-5 py-2.5 text-right tabular-nums">{money(p.revenueMinor, p.currency, locale)}</td>
                       <td className="px-5 py-2.5 text-right tabular-nums">{p.marginMinor == null ? <span className="text-xs text-muted-foreground">{t("history.noCost")}</span>
-                        : <>{money(p.marginMinor, currency ?? "BRL", locale)} <span className="text-xs text-muted-foreground">({Math.round((p.marginMinor / Math.max(p.revenueMinor, 1)) * 100)}%)</span></>}</td>
+                        : <>{money(p.marginMinor, p.currency, locale)} <span className="text-xs text-muted-foreground">({Math.round((p.marginMinor / Math.max(p.revenueMinor, 1)) * 100)}%)</span></>}</td>
                     </tr>
                   ))}
                 </tbody>

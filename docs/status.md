@@ -1,4 +1,4 @@
-# Relatório de status (2026-11-19)
+# Relatório de status (2026-12-07)
 
 Legenda: **Implementado** = código presente e compilando · **Testado** = coberto por testes automatizados que passam
 (Postgres real; provedores externos substituídos por um provedor de teste) · **Sandbox** = validado contra o ambiente de
@@ -18,6 +18,7 @@ testes do provedor · **Produção** = validado em produção · **Depende** = c
 | Stripe Tax / reverse charge | ✓ (delegado) | parcial | ✕ | ✕ | registros fiscais no Stripe |
 | NFS-e (Focus NFe) | ✓ | ✕ | ✕ | ✕ | token + homologação municipal |
 | Contatos, tags, campos, timeline | ✓ | ✓ (E2E criação) | — | ✕ | — |
+| Vendocas Vendas (PDV): venda por valor/catálogo, comprador anônimo, estoque, cancelamento, histórico | ✓ | ✓ (`CounterSalesIT`, `PosCatalogStockIT`, E2E caixa em pt) | — | ✕ | — |
 | Importação CSV/XLSX com mapeamento, prévia, reversão | ✓ | ✕ | — | ✕ | — |
 | Consentimento, evidência, supressão, política por país | ✓ | ✓ | — | ✕ | revisão jurídica |
 | Motor de automações (gatilhos, esperas, condições, ações) | ✓ | ✓ | — | ✕ | — |
@@ -47,6 +48,28 @@ testes do provedor · **Produção** = validado em produção · **Depende** = c
 | G — pagamento por fatura | Implementado e testado via webhooks; depende de Stripe |
 | H — segurança entre empresas | **Testado (passa)** |
 | I — recuperação de falha | **Testado (passa)** com 2.000 instâncias |
+
+## Fluxo de balcão (PDV) — evidências de 2026-12-07
+Revisão de referência: `main` em `db5c6ea`. Os 7 cenários de `CounterSalesIT` foram executados **contra esse commit e
+falham** (6 falhas + 1 erro); com a correção, todos passam.
+
+| Problema | Reproduzido em `db5c6ea` | Correção | Prova |
+|---|---|---|---|
+| Venda duplicada ao reenviar após perder a resposta | cada envio gerava um `externalId` novo; reenvios simultâneos → 409 | `Idempotency-Key` por tentativa (gerada no caixa, reaproveitada no reenvio); `sale_requests` com PK (empresa, chave) reivindicada antes de qualquer efeito; mesma chave + dados diferentes → 409 `IDEMPOTENCY_KEY_REUSED` | `aSaleResentAfterALostResponseIsRegisteredOnce`, `concurrentResendsOfTheSameAttemptCreateOneSale` (8 envios simultâneos → 1 venda, 1 baixa, 1 `PURCHASE_COMPLETED`), `idempotencyKeysBelongToOneStore` |
+| Estorno seguia a configuração atual de estoque | vender 3 com controle, desligar, cancelar → saldo 7 (esperado 10) | o cancelamento devolve o saldo líquido dos movimentos `SALE`/`SALE_CANCELED` ligados ao pedido; trilha mantida no razão | `cancellingReturnsExactlyTheUnitsTheSaleTookOut` (3 devolvidas; inverso sem invenção de saldo; repetir → 409 sem alterar saldo; outra empresa → 404) |
+| Autorização de mensagens no balcão | WhatsApp pré-marcado e reaproveitado; API concedia as 4 finalidades (Maria recebia MARKETING/REACTIVATION) | nada pré-marcado; canais **e** finalidades explícitos (`alertPurposes`, obrigatório com `alertConsents`); troca de comprador limpa a escolha; não sobrescreve WITHDRAWN/DENIED nem supressão; resposta informa o que não foi gravado | `messageConsentFollowsTheExplicitChoiceForThatCustomer` + E2E (João depois de Maria → nenhuma autorização) |
+| Indicadores somando moedas | `sum(amount_minor)` + `max(currency)` | resumo de vendas, ticket, canal/pagamento e valor do estoque por moeda (`byCurrency`, `multiCurrency`); leitura simples mantida com uma moeda; canceladas contadas à parte | `summariesKeepEachCurrencyApart` (BRL 100 + USD 100 + 1 cancelada) |
+| Catálogo e histórico limitados a 1.000 | busca local sobre os primeiros 1.000; histórico truncado | busca no servidor (nome/SKU/código, paginada, `%`/`_` literais), `GET /products/lookup?code=` para o leitor (404 ≠ falha), histórico com paginação por cursor (`occurredAt`,`id`) estável mesmo com empates | `theCounterReachesTheWholeCatalogueAndTheHistoryEveryPage` (1.001 produtos; 1.001 vendas com horários repetidos, sem repetição entre páginas, a mais antiga abre) + E2E (resposta atrasada não substitui a atual; código inexistente ≠ falha de consulta) |
+
+Execução (servidor de homologação, 2026-12-07): `mvn verify` — todos os testes da API passando (Java 25, Postgres 17 via
+Testcontainers); Vitest (4 arquivos) e `tsc` do web e do cliente tipado; Playwright 1.65.1 contra API + `next start` reais
+(3/3): **venda identificada lida pelo código de barras, cliente seguinte sem autorização e venda anônima**, com efeito no
+histórico, no estoque e no CRM. Contrato `packages/contracts/openapi.json` e `@vendocas/api-client` regenerados da API.
+
+Comunicação: nenhum provedor real participa. No backend, `TestProviders` confirma que o caixa não envia nada; no E2E não há
+provedor configurado e a linha do tempo não ganha mensagens. **Depende de sandbox/homologação externa**: entrega real por
+WhatsApp (Meta), e-mail (SES) e SMS (Twilio) disparada por automações após a venda, e o comportamento do leitor de código de
+barras físico (o E2E simula a digitação + Enter).
 
 ## Limitações conhecidas
 * JDK 25 não estava disponível no ambiente de desenvolvimento; o código foi compilado/testado com JDK 21 (`-Djava.version=21`)

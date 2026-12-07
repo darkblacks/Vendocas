@@ -127,17 +127,40 @@ public class ProductService {
                 rs.getTimestamp("updated_at").toInstant());
     }
 
-    /** Search by name, SKU or barcode (a scanner types the barcode); optional category and low-stock filters. */
     public List<ProductView> products(UUID org, String q, boolean includeInactive, UUID categoryId, boolean lowStockOnly) {
+        return products(org, q, includeInactive, categoryId, lowStockOnly, 1000, 0);
+    }
+
+    /**
+     * Search by name, SKU or barcode (a scanner types the barcode); optional category and low-stock filters. Results are
+     * ordered by name then id (stable across pages); {@code limit} 1–1000, {@code offset} for the following pages.
+     */
+    public List<ProductView> products(UUID org, String q, boolean includeInactive, UUID categoryId, boolean lowStockOnly, int limit, int offset) {
         entitlements.require(org, EntitlementService.PRODUCT_CATALOG);
-        String like = q == null ? null : "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+        String like = q == null ? null : "%" + q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return jdbc.query("SELECT " + PRODUCT_COLS + """
                  WHERE p.organization_id = ? AND (? OR p.active)
                   AND (?::text IS NULL OR lower(p.name) LIKE ? OR lower(COALESCE(p.sku,'')) LIKE ? OR p.barcode = ?)
                   AND (?::uuid IS NULL OR p.category_id = ?)
                   AND (NOT ? OR (p.track_stock AND (p.stock_quantity <= 0 OR p.stock_quantity <= COALESCE(p.min_stock, 0))))
-                ORDER BY lower(p.name) LIMIT 1000""", (rs, i) -> row(rs),
-                org, includeInactive, q, like, like, q == null ? null : q.trim(), categoryId, categoryId, lowStockOnly);
+                ORDER BY lower(p.name), p.id LIMIT ? OFFSET ?""", (rs, i) -> row(rs),
+                org, includeInactive, q, like, like, q == null ? null : q.trim(), categoryId, categoryId, lowStockOnly,
+                Math.min(Math.max(limit, 1), 1000), Math.max(offset, 0));
+    }
+
+    /**
+     * What a barcode scanner needs: the one active product whose barcode is exactly {@code code}, else whose SKU is
+     * {@code code} (case-insensitive). 404 when there is none — so the counter can tell "not found" from a failed lookup.
+     */
+    public ProductView lookup(UUID org, String code) {
+        entitlements.require(org, EntitlementService.PRODUCT_CATALOG);
+        String c = code == null ? "" : code.trim();
+        if (c.isEmpty()) throw ApiException.badRequest("Inform the code");
+        var list = jdbc.query("SELECT " + PRODUCT_COLS + """
+                 WHERE p.organization_id = ? AND p.active AND (p.barcode = ? OR lower(p.sku) = lower(?))
+                ORDER BY (p.barcode = ?) DESC NULLS LAST, p.id LIMIT 1""", (rs, i) -> row(rs), org, c, c, c);
+        if (list.isEmpty()) throw ApiException.notFound("Product");
+        return list.getFirst();
     }
 
     public ProductView product(UUID org, UUID id) {
@@ -268,39 +291,57 @@ public class ProductService {
                 org, productId, productId, Math.min(Math.max(limit, 1), 500));
     }
 
-    public record StockSummary(String currency, long trackedProducts, long units, long valueAtCostMinor, long valueAtPriceMinor,
-                               long lowStock, long outOfStock, long withoutCost) {}
+    /** Stock value of the products priced in one currency. */
+    public record CurrencyValue(String currency, long products, long valueAtCostMinor, long valueAtPriceMinor) {}
+
+    /**
+     * {@code currency} / {@code valueAtCostMinor} / {@code valueAtPriceMinor} describe the store's single currency; when the
+     * tracked products are priced in more than one currency they are null and {@code multiCurrency} is true — read
+     * {@code byCurrency} (never a sum across currencies). Counts (units, low stock…) do not depend on currency.
+     */
+    public record StockSummary(String currency, long trackedProducts, long units, Long valueAtCostMinor, Long valueAtPriceMinor,
+                               long lowStock, long outOfStock, long withoutCost, boolean multiCurrency, List<CurrencyValue> byCurrency) {}
 
     /** Stock value only counts positive balances; products without a cost are counted apart. */
     public StockSummary stockSummary(UUID org) {
         entitlements.require(org, EntitlementService.PRODUCT_CATALOG);
-        return jdbc.queryForObject("""
-                SELECT max(currency), count(*), COALESCE(sum(GREATEST(stock_quantity, 0)), 0),
-                       COALESCE(sum(GREATEST(stock_quantity, 0) * COALESCE(cost_minor, 0)), 0), COALESCE(sum(GREATEST(stock_quantity, 0) * price_minor), 0),
-                       count(*) FILTER (WHERE stock_quantity > 0 AND min_stock IS NOT NULL AND stock_quantity <= min_stock),
-                       count(*) FILTER (WHERE stock_quantity <= 0), count(*) FILTER (WHERE cost_minor IS NULL)
-                FROM products WHERE organization_id = ? AND active AND track_stock""",
-                (rs, i) -> new StockSummary(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6), rs.getLong(7), rs.getLong(8)), org);
+        var byCurrency = jdbc.query("""
+                SELECT currency, count(*), COALESCE(sum(GREATEST(stock_quantity, 0) * COALESCE(cost_minor, 0)), 0), COALESCE(sum(GREATEST(stock_quantity, 0) * price_minor), 0)
+                FROM products WHERE organization_id = ? AND active AND track_stock GROUP BY currency ORDER BY currency""",
+                (rs, i) -> new CurrencyValue(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4)), org);
+        var counts = jdbc.queryForMap("""
+                SELECT count(*) AS n, COALESCE(sum(GREATEST(stock_quantity, 0)), 0) AS units,
+                       count(*) FILTER (WHERE stock_quantity > 0 AND min_stock IS NOT NULL AND stock_quantity <= min_stock) AS low,
+                       count(*) FILTER (WHERE stock_quantity <= 0) AS out, count(*) FILTER (WHERE cost_minor IS NULL) AS nocost
+                FROM products WHERE organization_id = ? AND active AND track_stock""", org);
+        long n = ((Number) counts.get("n")).longValue(), units = ((Number) counts.get("units")).longValue(), low = ((Number) counts.get("low")).longValue(),
+                out = ((Number) counts.get("out")).longValue(), noCost = ((Number) counts.get("nocost")).longValue();
+        if (byCurrency.size() > 1) return new StockSummary(null, n, units, null, null, low, out, noCost, true, byCurrency);
+        String cur = byCurrency.isEmpty() ? jdbc.queryForObject("SELECT billing_currency FROM organizations WHERE id = ?", String.class, org) : byCurrency.getFirst().currency();
+        long cost = byCurrency.isEmpty() ? 0 : byCurrency.getFirst().valueAtCostMinor(), price = byCurrency.isEmpty() ? 0 : byCurrency.getFirst().valueAtPriceMinor();
+        return new StockSummary(cur, n, units, cost, price, low, out, noCost, false, byCurrency);
     }
 
     // ------------------------------------------------------------------ reports
 
-    public record ProductSales(UUID productId, String name, String category, long quantity, long revenueMinor, Long costMinor, Long marginMinor) {}
+    public record ProductSales(UUID productId, String name, String category, long quantity, long revenueMinor, Long costMinor, Long marginMinor,
+                               String currency) {}
 
     /** Sales of the period per product (cancelled sales excluded). Margin only when every unit sold had a cost. */
     public List<ProductSales> salesByProduct(UUID org, Instant from, Instant to) {
         entitlements.require(org, EntitlementService.PRODUCT_CATALOG);
         return jdbc.query("""
                 SELECT i.product_id, COALESCE(p.name, i.description), c.name, sum(i.quantity), sum(i.quantity * i.unit_amount_minor),
-                       CASE WHEN bool_and(i.unit_cost_minor IS NOT NULL) THEN sum(i.quantity * i.unit_cost_minor) END
+                       CASE WHEN bool_and(i.unit_cost_minor IS NOT NULL) THEN sum(i.quantity * i.unit_cost_minor) END, o.currency
                 FROM order_items i JOIN orders o ON o.id = i.order_id LEFT JOIN products p ON p.id = i.product_id
                 LEFT JOIN product_categories c ON c.id = p.category_id
                 WHERE i.organization_id = ? AND o.status = 'COMPLETED' AND o.sales_channel IS NOT NULL AND o.occurred_at >= ? AND o.occurred_at < ?
-                GROUP BY i.product_id, COALESCE(p.name, i.description), c.name ORDER BY 5 DESC LIMIT 200""",
+                GROUP BY i.product_id, COALESCE(p.name, i.description), c.name, o.currency ORDER BY 7, 5 DESC LIMIT 200""",
                 (rs, i) -> {
                     Long cost = rs.getObject(6) == null ? null : rs.getLong(6);
                     long revenue = rs.getLong(5);
-                    return new ProductSales(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getLong(4), revenue, cost, cost == null ? null : revenue - cost);
+                    return new ProductSales(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getLong(4), revenue, cost, cost == null ? null : revenue - cost,
+                            rs.getString(7));
                 }, org, Timestamp.from(from), Timestamp.from(to));
     }
 
