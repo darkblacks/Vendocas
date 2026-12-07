@@ -1,5 +1,5 @@
 # Netlify project: "Vendocas Web" (public app) — base directory apps/web (monorepo).
-# NOT deployed yet. See docs/netlify-web-setup.md. Independent from the Control Center site (separate project, domain,
+# Deployed at https://vendocas.netlify.app. See docs/netlify-web-setup.md. Independent from the Control Center site (separate project, domain,
 # cookies and variables). The browser only talks to this origin; /api/v1/* is proxied server-side to API_INTERNAL_URL.
 [build]
   base = "apps/web"
@@ -10,7 +10,8 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
-  # API_INTERNAL_URL is set per context in the Netlify UI (homologation = Codespace forwarded URL of port 8080).
+  # API_INTERNAL_URL is set per context in the Netlify UI (read at request time; not in Git).
+  # Homologation API (VPS foxya, docker compose in /opt/vendocas): https://vendocas-api-194-61-238-7.sslip.io
 
 # The Next.js runtime (@netlify/plugin-nextjs v5) is applied automatically by Netlify for Next.js sites;
 # it is intentionally not pinned here so no extra package is required in this repository.
