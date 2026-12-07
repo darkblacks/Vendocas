@@ -516,7 +516,9 @@
       "BR": "Brasil",
       "LATAM": "Latinoamérica",
       "NA": "EUA / Canadá",
-      "EU": "Europa"
+      "EU": "Europa",
+      "US": "Estados Unidos",
+      "CA": "Canadá"
     },
     "choose": "Mercado",
     "unavailable": "Os preços deste mercado não estão disponíveis agora.",
