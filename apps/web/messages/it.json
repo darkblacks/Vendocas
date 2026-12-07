@@ -865,7 +865,10 @@
       "unitCostHint": "Aggiorna il costo del prodotto.",
       "reason": "Nota (facoltativa)",
       "save": "Salva movimento"
-    }
+    },
+    "anonymous": "Acquirente anonimo",
+    "sellAnonymous": "Vendi senza identificare l'acquirente",
+    "anonymousHelp": "La vendita conta per fatturato e magazzino, ma senza cliente collegato (niente avvisi né storico cliente)."
   },
   "brand": {
     "slogan": "Ogni vendita è l'inizio della prossima.",

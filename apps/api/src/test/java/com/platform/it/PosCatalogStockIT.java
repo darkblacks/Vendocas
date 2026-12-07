@@ -138,6 +138,12 @@ class PosCatalogStockIT extends IntegrationTest {
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/products/" + beer + "/stock").header("Authorization", "Bearer " + other.token()).header("X-Organization-Id", other.orgId().toString())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"kind\":\"LOSS\",\"quantity\":5}")).andExpect(status().isNotFound());
+
+        // anonymous buyer (not registered): the sale counts, with no customer linked
+        call(post("/api/v1/sales"), """
+                {"items":[{"description":"Avulso","quantity":1,"unitAmountMinor":700}],"paymentMethod":"CASH","salesChannel":"STORE"}""")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.contactId").doesNotExist()).andExpect(jsonPath("$.totalMinor").value(700));
+        call(get("/api/v1/sales/summary"), null).andExpect(jsonPath("$.sales").value(1));
     }
 
     @Test

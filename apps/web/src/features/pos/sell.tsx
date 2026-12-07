@@ -104,6 +104,8 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
   const canWrite = useCan("operate");
   const [customerQuery, setCustomerQuery] = useState("");
   const [customer, setCustomer] = useState<Contact | null>(null);
+  // Walk-in buyer the merchant does not want (or cannot) register: the sale still counts for revenue and stock.
+  const [anonymous, setAnonymous] = useState(false);
   const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", email: "" });
   const [custom, setCustom] = useState({ description: "", price: "" });
   const [amount, setAmount] = useState("");
@@ -123,7 +125,7 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
   const discountMinor = lines.length ? parseMoney(discount) || 0 : 0;
   const badDiscount = Number.isNaN(parseMoney(discount)) || discountMinor > subtotal;
   const total = lines.length ? subtotal - discountMinor : parseMoney(amount) || 0;
-  const hasNewCustomer = !customer && (newCustomer.phone.trim() || newCustomer.email.trim());
+  const hasNewCustomer = !anonymous && !customer && (newCustomer.phone.trim() || newCustomer.email.trim());
 
   const addCustom = () => {
     const unit = parseMoney(custom.price);
@@ -137,16 +139,16 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
     setBusy(true); setError(null); setDone(null);
     try {
       const r = await api<{ totalMinor: number; currency: string }>("/sales", { body: {
-        contactId: customer?.id ?? null,
+        contactId: anonymous ? null : customer?.id ?? null,
         customer: hasNewCustomer ? { name: newCustomer.name || null, phone: newCustomer.phone || null, email: newCustomer.email || null } : null,
         items: lines.map((l) => (l.productId ? { productId: l.productId, quantity: l.quantity } : { description: l.description, quantity: l.quantity, unitAmountMinor: l.unitMinor })),
         amountMinor: lines.length ? null : total,
         discountMinor: discountMinor || null,
         currency, paymentMethod: payment, salesChannel: channel,
-        alertConsents: customer || hasNewCustomer ? consents : [],
+        alertConsents: !anonymous && (customer || hasNewCustomer) ? consents : [],
       } });
       setDone(t("registered", { total: money(r.totalMinor, r.currency, locale) }));
-      setLines([]); setAmount(""); setDiscount(""); setCustomer(null); setCustomerQuery(""); setNewCustomer({ name: "", phone: "", email: "" });
+      setLines([]); setAmount(""); setDiscount(""); setCustomer(null); setCustomerQuery(""); setNewCustomer({ name: "", phone: "", email: "" }); setAnonymous(false);
       await Promise.all(["sales", "crm", "products", "stock"].map((k) => qc.invalidateQueries({ queryKey: [k] })));
     } catch (e) {
       setError(e instanceof ApiError && e.status === 402 ? t("upgrade") : errorMessage(e));
@@ -159,14 +161,19 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
       <div className="mt-4 space-y-4">
         <div>
           <Field label={t("customer")} htmlFor="sale-customer">
-            {customer
+            {anonymous
+              ? <div className="flex min-h-10 items-center justify-between gap-2 rounded-lg border border-dashed border-border px-3 text-sm">
+                  <span>{t("anonymous")}</span>
+                  <Button variant="ghost" size="sm" onClick={() => setAnonymous(false)}>{t("change")}</Button>
+                </div>
+              : customer
               ? <div className="flex min-h-10 items-center justify-between gap-2 rounded-lg border border-border px-3 text-sm">
                   <span>{customer.name || customer.email || customer.phoneE164}</span>
                   <Button variant="ghost" size="sm" onClick={() => setCustomer(null)}>{t("change")}</Button>
                 </div>
               : <Input id="sale-customer" placeholder={t("customerSearch")} value={customerQuery} onChange={(e) => setCustomerQuery(e.target.value)} autoComplete="off" />}
           </Field>
-          {!customer && matches.data && matches.data.items.length > 0 && (
+          {!anonymous && !customer && matches.data && matches.data.items.length > 0 && (
             <ul className="mt-1 divide-y divide-border rounded-lg border border-border text-sm">
               {matches.data.items.map((c) => (
                 <li key={c.id}><button type="button" className="flex min-h-10 w-full items-center justify-between px-3 text-left hover:bg-muted" onClick={() => setCustomer(c)}>
@@ -175,7 +182,11 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
               ))}
             </ul>
           )}
-          {!customer && (
+          {!anonymous && !customer && (
+            <button type="button" className="mt-2 block text-sm text-primary" onClick={() => { setAnonymous(true); setCustomerQuery(""); }}>{t("sellAnonymous")}</button>
+          )}
+          {anonymous && <p className="mt-1 text-xs text-muted-foreground">{t("anonymousHelp")}</p>}
+          {!anonymous && !customer && (
             <details className="mt-2 text-sm">
               <summary className="cursor-pointer text-primary">{t("newCustomer")}</summary>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -236,7 +247,7 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
           <Field label={t("channel")} htmlFor="sale-ch"><Select id="sale-ch" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>{SALE_CHANNELS.map((c) => <option key={c} value={c}>{t(`channels.${c}`)}</option>)}</Select></Field>
         </div>
 
-        {(customer || hasNewCustomer) && (
+        {!anonymous && (customer || hasNewCustomer) && (
           <fieldset className="text-sm">
             <legend className="mb-1.5 font-medium">{t("consent")}</legend>
             <div className="flex flex-wrap gap-4">
@@ -268,7 +279,7 @@ function Cart({ currency, catalog, lines, setLines }: { currency: string; catalo
         </div>
         {error && <Alert tone="danger" title={error} />}
         {done && <Alert tone="success" title={done}>{t("thankYouNote")}</Alert>}
-        <Button className="w-full" size="lg" disabled={!canWrite || total <= 0 || badDiscount || (!customer && !hasNewCustomer)} loading={busy} onClick={submit}>{t("register")}</Button>
+        <Button className="w-full" size="lg" disabled={!canWrite || total <= 0 || badDiscount || (!anonymous && !customer && !hasNewCustomer)} loading={busy} onClick={submit}>{t("register")}</Button>
       </div>
     </Card>
   );

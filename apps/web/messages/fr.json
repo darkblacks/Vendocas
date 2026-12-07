@@ -865,7 +865,10 @@
       "unitCostHint": "Met à jour le coût du produit.",
       "reason": "Note (facultatif)",
       "save": "Enregistrer le mouvement"
-    }
+    },
+    "anonymous": "Acheteur anonyme",
+    "sellAnonymous": "Vendre sans identifier l'acheteur",
+    "anonymousHelp": "La vente compte dans le chiffre d'affaires et le stock, mais sans client associé (ni alertes ni historique client)."
   },
   "brand": {
     "slogan": "Chaque vente est le début de la suivante.",

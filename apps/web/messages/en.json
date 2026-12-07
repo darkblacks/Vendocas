@@ -865,7 +865,10 @@
       "unitCostHint": "Updates the product's cost.",
       "reason": "Note (optional)",
       "save": "Save movement"
-    }
+    },
+    "anonymous": "Anonymous buyer",
+    "sellAnonymous": "Sell without identifying the buyer",
+    "anonymousHelp": "The sale counts toward revenue and stock, but with no customer linked (no alerts or customer history)."
   },
   "brand": {
     "slogan": "Every sale is the start of the next one.",

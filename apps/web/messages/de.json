@@ -865,7 +865,10 @@
       "unitCostHint": "Aktualisiert den Einkaufspreis des Produkts.",
       "reason": "Notiz (optional)",
       "save": "Bewegung speichern"
-    }
+    },
+    "anonymous": "Anonymer Käufer",
+    "sellAnonymous": "Ohne Käuferangabe verkaufen",
+    "anonymousHelp": "Der Verkauf zählt für Umsatz und Bestand, aber ohne verknüpften Kunden (keine Alerts, keine Kundenhistorie)."
   },
   "brand": {
     "slogan": "Jeder Verkauf ist der Anfang des nächsten.",

@@ -865,7 +865,10 @@
       "unitCostHint": "Actualiza el costo del producto.",
       "reason": "Nota (opcional)",
       "save": "Guardar movimiento"
-    }
+    },
+    "anonymous": "Comprador anónimo",
+    "sellAnonymous": "Vender sin identificar al comprador",
+    "anonymousHelp": "La venta cuenta en la facturación y el stock, pero sin cliente vinculado (sin alertas ni historial del cliente)."
   },
   "brand": {
     "slogan": "Cada venta es el comienzo de la próxima.",
