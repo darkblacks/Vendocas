@@ -79,8 +79,14 @@ class CouponsIT extends IntegrationTest {
         // never touched the payment provider
         assertThat(jdbc.queryForObject("SELECT count(*) FROM billing_customers WHERE organization_id = ?", Long.class, t.orgId())).isZero();
         mvc.perform(as(get("/api/v1/billing/overview"), t)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.subscription.complimentary").value(true)).andExpect(jsonPath("$.subscription.couponCode").value("MESTRE-IT-1"))
+                .andExpect(jsonPath("$.subscription.complimentary").value(true)).andExpect(jsonPath("$.subscription.couponCode").value("MES•••-1"))
                 .andExpect(jsonPath("$.subscription.percentOff").value(100));
+
+        // merchant-facing history: plain event kinds, never the coupon code
+        mvc.perform(as(get("/api/v1/billing/subscription/history"), t)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].kind").value("STATUS_CHANGED")).andExpect(jsonPath("$[0].toStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$[1].kind").value("CREATED")).andExpect(jsonPath("$[1].planName").exists())
+                .andExpect(jsonPath("$[*].reason").value(org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("MESTRE-IT-1")))));
 
         // the master coupon covers every plan: switching is immediate and free
         mvc.perform(as(post("/api/v1/billing/subscription/change-plan"), t).content("{\"planCode\":\"ALERTA\"}"))

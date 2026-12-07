@@ -438,7 +438,20 @@
     "complimentary": "Complimentary",
     "complimentaryHelp": "Plan unlocked by coupon {code}: no charge and no card.",
     "complimentaryActive": "Done! Your plan was unlocked by the coupon.",
-    "complimentaryCancelNote": "The complimentary plan ends immediately. You can subscribe again later."
+    "complimentaryCancelNote": "The complimentary plan ends immediately. You can subscribe again later.",
+    "ev": {
+      "created": "Subscription started on the {plan} plan",
+      "activated": "Subscription activated",
+      "canceled": "Subscription canceled",
+      "status": "Status: {status}",
+      "planChanged": "Plan changed to {plan}",
+      "downgradeScheduled": "Change to the {plan} plan scheduled for the end of the period",
+      "cancelRequested": "Cancellation requested for the end of the period",
+      "cancelWithdrawn": "Cancellation withdrawn",
+      "renewed": "Renewal paid",
+      "updated": "Subscription updated"
+    },
+    "complimentaryChangeNote": "Your coupon covers these plans: switching is immediate and free."
   },
   "settings": {
     "title": "Settings",
@@ -1448,11 +1461,99 @@
     "recurrence": {
       "DAILY": "Daily",
       "WEEKLY": "Weekly",
-      "MONTHLY": "Monthly"
+      "MONTHLY": "Monthly",
+      "ONCE": "Once",
+      "CUSTOM_DAYS": "Selected days"
     },
     "match": {
       "ALL": "All",
       "ANY": "Any"
+    },
+    "creditType": {
+      "PURCHASE": "Credit purchase",
+      "GRANT": "Credits granted",
+      "RESERVE": "Reserved for sending",
+      "RELEASE": "Reservation released",
+      "DEBIT": "Credits used",
+      "ADJUSTMENT": "Adjustment",
+      "REFUND": "Refund"
+    },
+    "invoiceKind": {
+      "SUBSCRIPTION": "Subscription",
+      "CREDITS": "Credits",
+      "ADJUSTMENT": "Adjustment"
+    },
+    "senderKind": {
+      "EMAIL_DOMAIN": "Own domain",
+      "PLATFORM_SUBDOMAIN": "Vendocas sender",
+      "EMAIL_ADDRESS": "Email address",
+      "EMAIL_ALIAS": "Email alias",
+      "SMS_NUMBER": "SMS number",
+      "SMS_ALPHA": "Sender name",
+      "SMS_SHORTCODE": "Short code",
+      "VOICE_NUMBER": "Voice number",
+      "WHATSAPP_NUMBER": "WhatsApp number"
+    },
+    "capability": {
+      "SEND_TRANSACTIONAL": "Service messages",
+      "SEND_MARKETING": "Marketing messages",
+      "INBOUND": "Receive replies",
+      "MMS": "Picture messages (MMS)",
+      "ALPHA_SENDER": "Named sender",
+      "MISSED_CALL": "Missed-call detection"
+    },
+    "capReq": {
+      "EMAIL": "needs a verified domain or the Vendocas sender",
+      "WHATSAPP": "needs your WhatsApp Business account connected; business-initiated messages use approved templates",
+      "SMS": "needs sender registration with the carrier",
+      "VOICE": "needs a number (or call forwarding to it) and a test call"
+    },
+    "capNote": {
+      "MMS": "not available; picture campaigns send a link",
+      "ALPHA_SENDER": "not enabled in this country yet"
+    },
+    "callSource": {
+      "MISSED_CALL": "Missed call",
+      "AUTOMATION": "Automation",
+      "MANUAL": "Manual"
+    },
+    "contactSource": {
+      "API": "API",
+      "INTEGRATION": "Integration",
+      "MANUAL": "Added manually",
+      "SDK_SIGNED": "Website",
+      "IMPORT": "Import",
+      "POS": "Counter"
+    },
+    "legalBasis": {
+      "CONSENT": "Consent",
+      "CONTRACT": "Contract",
+      "EXISTING_CUSTOMER_SOFT_OPT_IN": "Existing customer",
+      "LEGAL_OBLIGATION": "Legal obligation",
+      "LEGITIMATE_INTEREST": "Legitimate interest"
+    },
+    "timelineKind": {
+      "EVENT": "Event",
+      "MESSAGE": "Message",
+      "CONSENT": "Consent"
+    },
+    "direction": {
+      "INBOUND": "Received",
+      "OUTBOUND": "Sent"
+    },
+    "block": {
+      "PLAN_OR_SUBSCRIPTION_INACTIVE": "Plan without campaigns or inactive subscription",
+      "BUDGET": "Run budget reached",
+      "INSUFFICIENT_BALANCE": "Not enough credits",
+      "DAILY_LIMIT": "Daily sending limit reached",
+      "MONTHLY_LIMIT": "Monthly sending limit reached",
+      "MAX_RECIPIENTS": "Limited by maximum recipients",
+      "BUDGET_PER_RUN": "Limited by budget per run",
+      "WALLET_BALANCE": "Limited by available credits",
+      "NO_CONSENT": "No consent",
+      "FREQUENCY_CAP": "Per-customer message limit",
+      "SUPPRESSED": "Contact blocked from sending",
+      "NO_ADDRESS_FOR_CHANNEL": "No address for this channel"
     }
   },
   "ui": {
@@ -1564,5 +1665,44 @@
     "title": "title",
     "starterSubject": "We miss you, {name}",
     "starterBody": "It has been a while! Come back to {business} this week."
+  },
+  "errors": {
+    "code": {
+      "UNAUTHENTICATED": "Your session expired. Please sign in again.",
+      "INVALID_CREDENTIALS": "Wrong email or password.",
+      "MFA_REQUIRED": "Enter the code from your authenticator app.",
+      "EMAIL_NOT_VERIFIED": "Confirm your email to continue.",
+      "FORBIDDEN": "You don't have permission to do this.",
+      "NOT_FOUND": "Not found.",
+      "PLAN_FEATURE_REQUIRED": "Your plan doesn't include this feature. See the plans under Billing.",
+      "SUBSCRIPTION_INACTIVE": "An active subscription is required. See Billing.",
+      "INSUFFICIENT_BALANCE": "Not enough credits. Buy credits under Billing.",
+      "PROVIDER_NOT_CONFIGURED": "This feature isn't configured on the platform yet.",
+      "PROVIDER_ERROR": "The external provider didn't respond. Try again shortly.",
+      "PROVIDER_MODE_MISMATCH": "The platform's payment setup is inconsistent. Contact support.",
+      "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
+      "POLICY_BLOCKED": "Blocked by the sending and privacy rules.",
+      "UNSUPPORTED_IN_COUNTRY": "Not available in your country yet.",
+      "PAYLOAD_TOO_LARGE": "File too large.",
+      "INTERNAL": "Something went wrong on our side. Please try again."
+    },
+    "detail": {
+      "couponInvalid": "Invalid or expired coupon.",
+      "couponPlan": "This coupon isn't valid for the chosen plan.",
+      "couponUnavailable": "This coupon isn't available yet.",
+      "couponNotCovering": "Your coupon doesn't cover this plan. To switch, cancel the complimentary plan and subscribe with payment.",
+      "planNotOnSale": "This plan isn't on sale in your country yet.",
+      "alreadySubscribed": "You already have a subscription. Use \"Change plan\".",
+      "invoiceNeedsTaxId": "Business invoicing requires a business tax ID. Without one, subscribe by card.",
+      "verifyEmail": "Confirm your email to continue.",
+      "passwordShort": "The password needs at least 10 characters.",
+      "passwordSimple": "Password too simple. Mix letters, numbers and symbols.",
+      "passwordEmail": "The password can't be the same as the email.",
+      "taxIdInvalid": "Invalid tax ID.",
+      "subscriptionRequired": "An active subscription is required.",
+      "creditPack": "Choose one of the credit packs.",
+      "noBillingCustomer": "You don't have billing set up yet.",
+      "nothingToResume": "There is nothing to resume."
+    }
   }
 }

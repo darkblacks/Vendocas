@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { LANGUAGES, LANGUAGE_NAMES, languageOf } from "@/i18n/languages";
 import { api, errorMessage } from "@/lib/api";
+import { humanize } from "@/lib/format";
 import { useCan } from "@/lib/auth";
 import { Alert, Badge, Button, Card, CardTitle, Field, Input, PageHeader, Select, StatusBadge, Table, Td, Textarea } from "@/components/ui";
 
@@ -34,6 +35,7 @@ function ChannelCard({ c, children }: { c: ChannelView; children: React.ReactNod
   const t = useTranslations("channels");
   const tu = useTranslations("ui");
   const te = useTranslations("enums");
+  const label = (ns: string, code?: string | null) => (code ? (te.has(`${ns}.${code}`) ? te(`${ns}.${code}` as never) : humanize(code)) : "");
   const canManage = useCan("manage");
   return (
     <Card>
@@ -43,7 +45,7 @@ function ChannelCard({ c, children }: { c: ChannelView; children: React.ReactNod
       {c.actionRequired && <p className="mt-1 text-sm"><span className="text-muted-foreground">{t("actionRequired")}:</span> {c.actionRequired}</p>}
       {c.senders.map((s) => (
         <div key={s.id} className="mt-3 rounded-md border border-border p-2 text-sm">
-          <div className="flex flex-wrap items-center gap-2"><Badge>{s.kind}</Badge><span className="font-mono">{s.value}</span><StatusBadge status={s.status} />
+          <div className="flex flex-wrap items-center gap-2"><Badge>{label("senderKind", s.kind)}</Badge><span className="font-mono">{s.value}</span><StatusBadge status={s.status} />
             {s.qualityRating && <Badge tone={s.qualityRating === "GREEN" ? "success" : "warning"}>{tu("quality")} {s.qualityRating}</Badge>}{s.messagingLimit && <Badge>{s.messagingLimit}</Badge>}</div>
           {s.verificationData?.dnsRecords && (
             <div className="mt-2"><p className="text-xs font-medium">{t("dnsRecords")}</p>
@@ -53,7 +55,7 @@ function ChannelCard({ c, children }: { c: ChannelView; children: React.ReactNod
         </div>
       ))}
       <details className="mt-3 text-xs"><summary className="cursor-pointer text-muted-foreground">{t("capabilities")}</summary>
-        <ul className="mt-1 space-y-1">{c.capabilities.map((x) => <li key={x.capability}>{x.available ? "✓" : "✕"} {x.capability}{x.requires ? ` — ${x.requires}` : ""}{x.notes ? ` (${x.notes})` : ""}</li>)}</ul>
+        <ul className="mt-1 space-y-1">{c.capabilities.map((x) => <li key={x.capability}>{x.available ? "✓" : "✕"} {label("capability", x.capability)}{x.requires ? ` — ${te.has(`capReq.${c.channel}`) ? te(`capReq.${c.channel}` as never) : x.requires}` : ""}{x.notes ? ` (${te.has(`capNote.${x.capability}`) ? te(`capNote.${x.capability}` as never) : x.notes})` : ""}</li>)}</ul>
       </details>
       {canManage && c.includedInPlan && <div className="mt-4 border-t border-border pt-4">{children}</div>}
     </Card>

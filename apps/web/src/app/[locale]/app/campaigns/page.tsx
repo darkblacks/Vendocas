@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { api, errorMessage } from "@/lib/api";
 import { dateTime, money, toMinor } from "@/lib/format";
+import { humanize } from "@/lib/format";
 import { Alert, Button, Card, CardTitle, Dialog, DialogContent, DialogTrigger, EmptyState, Field, Input, PageHeader, Select, Spinner, StatusBadge, Table, Td, Textarea } from "@/components/ui";
 
 interface Campaign { id: string; name: string; status: string; pauseReason?: string; channel: string; maxRecipientsPerRun: number; budgetPerRunMinor: number;
@@ -15,7 +16,10 @@ export default function CampaignsPage() {
   const t = useTranslations("campaigns");
   const tc = useTranslations("common");
   const tu = useTranslations("ui");
+  const te = useTranslations("enums");
+  const label = (ns: string, code?: string | null) => (code ? (te.has(`${ns}.${code}`) ? te(`${ns}.${code}` as never) : humanize(code)) : "");
   const locale = useLocale();
+  const org = useQuery({ queryKey: ["org"], queryFn: () => api<{ billingCurrency: string }>("/organizations/current") });
   const ent = useQuery({ queryKey: ["entitlements"], queryFn: () => api<{ features: string[] }>("/billing/entitlements") });
   const list = useQuery({ queryKey: ["campaigns"], queryFn: () => api<Campaign[]>("/campaigns") });
   const [selected, setSelected] = useState<string | null>(null);
@@ -29,9 +33,9 @@ export default function CampaignsPage() {
       {!!list.data?.length && (
         <Table head={[tc("name"), tc("channel"), tc("status"), t("schedule"), t("budgetPerRun"), tu("next"), ""]}>
           {list.data.map((c) => (
-            <tr key={c.id}><Td className="font-medium">{c.name}</Td><Td>{c.channel}</Td><Td><StatusBadge status={c.status} />{c.pauseReason && <p className="text-xs text-muted-foreground">{c.pauseReason}</p>}</Td>
-              <Td className="text-xs">{c.schedule ? `${c.schedule.kind} ${c.schedule.localTime} (${c.schedule.timeZone})` : "—"}</Td>
-              <Td>{c.budgetPerRunMinor}</Td><Td className="text-xs">{dateTime(c.nextRunAt, locale)}</Td>
+            <tr key={c.id}><Td className="font-medium">{c.name}</Td><Td>{label("channel", c.channel)}</Td><Td><StatusBadge status={c.status} />{c.pauseReason && <p className="text-xs text-muted-foreground">{label("block", c.pauseReason)}</p>}</Td>
+              <Td className="text-xs">{c.schedule ? `${label("recurrence", c.schedule.kind)} · ${c.schedule.localTime.slice(0, 5)} (${c.schedule.timeZone})` : "—"}</Td>
+              <Td className="tabular-nums">{money(c.budgetPerRunMinor, org.data?.billingCurrency, locale)}</Td><Td className="text-xs">{dateTime(c.nextRunAt, locale)}</Td>
               <Td className="space-x-1 whitespace-nowrap">
                 <Button size="sm" variant="outline" onClick={() => setSelected(c.id)}>{tc("details")}</Button>
                 {["DRAFT", "PAUSED"].includes(c.status)
@@ -49,6 +53,8 @@ export default function CampaignsPage() {
 function CampaignDetail({ id }: { id: string }) {
   const t = useTranslations("campaigns");
   const tu = useTranslations("ui");
+  const te = useTranslations("enums");
+  const label = (ns: string, code?: string | null) => (code ? (te.has(`${ns}.${code}`) ? te(`${ns}.${code}` as never) : humanize(code)) : "");
   const locale = useLocale();
   const est = useQuery({ queryKey: ["campaign-est", id], queryFn: () => api<Estimate>(`/campaigns/${id}/estimate`) });
   const runs = useQuery({ queryKey: ["campaign-runs", id], queryFn: () => api<Run[]>(`/campaigns/${id}/runs`) });
@@ -62,7 +68,7 @@ function CampaignDetail({ id }: { id: string }) {
             <p><strong>{est.data.perRun}</strong> {t("perRun")}</p>
             <p>{est.data.priced ? money(est.data.estimatedRunCostMinor, est.data.currency, locale) : tu("usageRateBlocked")}</p>
             <p className="text-muted-foreground">{tu("wallet")}: {money(est.data.walletAvailableMinor, est.data.currency, locale)}</p>
-            {est.data.limitingFactor && <Alert tone="warning" title={est.data.limitingFactor} />}
+            {est.data.limitingFactor && <Alert tone="warning" title={label("block", est.data.limitingFactor)} />}
           </dl>
         )}
       </Card>
@@ -71,8 +77,8 @@ function CampaignDetail({ id }: { id: string }) {
         <div className="mt-3">
           <Table head={[tu("when"), tu("status"), tu("queued"), tu("skipped"), tu("delivered"), tu("failed"), tu("replies"), tu("cost")]}>
             {runs.data?.map((r) => (
-              <tr key={r.id}><Td className="text-xs">{dateTime(r.scheduledFor, locale)}</Td><Td><StatusBadge status={r.status} />{r.blockedReason && <span className="text-xs"> {r.blockedReason}</span>}</Td>
-                <Td>{r.queued}</Td><Td>{r.skipped}</Td><Td>{r.delivered}</Td><Td>{r.failed}</Td><Td>{r.replied}</Td><Td>{r.estimatedCostMinor}</Td></tr>
+              <tr key={r.id}><Td className="text-xs">{dateTime(r.scheduledFor, locale)}</Td><Td><StatusBadge status={r.status} />{r.blockedReason && <span className="block text-xs text-muted-foreground">{label("block", r.blockedReason)}</span>}</Td>
+                <Td>{r.queued}</Td><Td>{r.skipped}</Td><Td>{r.delivered}</Td><Td>{r.failed}</Td><Td>{r.replied}</Td><Td className="tabular-nums">{est.data ? money(r.estimatedCostMinor, est.data.currency, locale) : r.estimatedCostMinor}</Td></tr>
             ))}
           </Table>
         </div>

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { api, errorMessage } from "@/lib/api";
 import { dateTime } from "@/lib/format";
+import { humanize } from "@/lib/format";
 import { Alert, Button, Card, CardTitle, Input, PageHeader, Select, StatusBadge, Table, Tabs, TabsContent, TabsList, TabsTrigger, Td } from "@/components/ui";
 
 interface NumberRow { id: string; e164: string; ownership: string; status: string; forwardTo?: string; testCallPassedAt?: string }
@@ -13,6 +14,8 @@ interface TaskRow { id: string; contactName?: string; phone?: string; sourceType
 export default function CallsPage() {
   const t = useTranslations("calls");
   const tu = useTranslations("ui");
+  const te = useTranslations("enums");
+  const label = (ns: string, code?: string | null) => (code ? (te.has(`${ns}.${code}`) ? te(`${ns}.${code}` as never) : humanize(code)) : "");
   const locale = useLocale();
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: () => api<NumberRow[]>("/calls/numbers") });
   const missed = useQuery({ queryKey: ["calls", true], queryFn: () => api<CallRow[]>("/calls?missedOnly=true") });
@@ -26,7 +29,7 @@ export default function CallsPage() {
         <TabsContent value="tasks">
           <Table head={[tu("customer"), tu("phone"), tu("source"), tu("due"), tu("notes"), ""]}>
             {tasks.data?.map((x) => (
-              <tr key={x.id}><Td>{x.contactName ?? "—"}</Td><Td className="tabular-nums">{x.phone && <a className="text-primary" href={`tel:${x.phone}`}>{x.phone}</a>}</Td><Td>{x.sourceType}</Td>
+              <tr key={x.id}><Td>{x.contactName ?? "—"}</Td><Td className="tabular-nums">{x.phone && <a className="text-primary" href={`tel:${x.phone}`}>{x.phone}</a>}</Td><Td>{label("callSource", x.sourceType)}</Td>
                 <Td className="text-xs">{dateTime(x.dueAt, locale)}</Td><Td className="text-xs">{x.notes}</Td>
                 <Td className="whitespace-nowrap"><TaskDone id={x.id} onDone={() => tasks.refetch()} /></Td></tr>
             ))}

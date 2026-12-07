@@ -86,8 +86,36 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   return data as T;
 }
 
+/** Set once by the app providers: turns an API error into a message in the user's language (null = no translation). */
+let translateError: ((e: ApiError) => string | null) | null = null;
+export function setErrorTranslator(fn: ((e: ApiError) => string | null) | null) { translateError = fn; }
+
+/** API details (English) that merchants hit often, mapped to message keys under "errors.detail". */
+export const ERROR_DETAILS: Record<string, string> = {
+  "Invalid or expired coupon": "couponInvalid",
+  "This coupon is not valid for the chosen plan": "couponPlan",
+  "This coupon is not available yet": "couponUnavailable",
+  "Your coupon does not cover this plan; cancel the complimentary plan and subscribe with payment": "couponNotCovering",
+  "Plan is not on sale in this market yet": "planNotOnSale",
+  "Plan is not on sale yet": "planNotOnSale",
+  "This establishment already has a subscription; change plan instead": "alreadySubscribed",
+  "Invoice billing requires a business tax identifier (CNPJ, EIN or VAT ID)": "invoiceNeedsTaxId",
+  "Verify your email first": "verifyEmail",
+  "Password must have at least 10 characters": "passwordShort",
+  "Password is too simple": "passwordSimple",
+  "Password must differ from the email": "passwordEmail",
+  "Invalid tax identifier": "taxIdInvalid",
+  "An active subscription is required": "subscriptionRequired",
+  "An active subscription is required to buy credits": "subscriptionRequired",
+  "Choose one of the available credit packs": "creditPack",
+  "No billing customer yet": "noBillingCustomer",
+  "Nothing to resume": "nothingToResume",
+};
+
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
+    const local = translateError?.(e);
+    if (local) return local;
     const extra = e.errors.length ? ` — ${e.errors.join("; ")}` : "";
     return e.message + extra;
   }

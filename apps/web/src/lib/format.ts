@@ -20,3 +20,10 @@ export function toMinor(value: string): number {
   const n = Number(value.replace(",", "."));
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
+
+/** Last-resort label for an internal code without a translation: "PURCHASE_COMPLETED" → "Purchase completed". */
+export function humanize(code: string | null | undefined): string {
+  if (!code) return "";
+  const s = code.replaceAll("_", " ").toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

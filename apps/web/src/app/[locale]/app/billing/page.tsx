@@ -24,12 +24,32 @@ export default function BillingPage() {
   const o = useQuery({ queryKey: ["billing"], queryFn: () => api<Overview>("/billing/overview") });
   const invoices = useQuery({ queryKey: ["invoices"], queryFn: () => api<Invoice[]>("/billing/invoices") });
   const tx = useQuery({ queryKey: ["wallet-tx"], queryFn: () => api<{ type: string; amountMinor: number; balanceAfter: number; description?: string; createdAt: string }[]>("/billing/wallet/transactions") });
-  const history = useQuery({ queryKey: ["sub-history"], queryFn: () => api<{ fromStatus?: string; toStatus: string; reason: string; actor: string; createdAt: string }[]>("/billing/subscription/history") });
+  const history = useQuery({ queryKey: ["sub-history"], queryFn: () => api<{ kind: string; fromStatus?: string; toStatus: string; planName?: string; createdAt: string }[]>("/billing/subscription/history") });
+  const ts = useTranslations("status");
+  const te = useTranslations("enums");
+  const tc = useTranslations("common");
   const [method, setMethod] = useState<"CARD" | "INVOICE">("CARD");
   const [coupon, setCoupon] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const act = async (fn: () => Promise<unknown>) => { setError(null); setNotice(null); try { await fn(); await o.refetch(); await history.refetch(); } catch (e) { setError(errorMessage(e)); } };
+  /** Plain-language subscription event for the merchant (no internal codes, ids or provider details). */
+  const eventText = (x: { kind: string; toStatus: string; planName?: string }) => {
+    const plan = x.planName ?? "";
+    switch (x.kind) {
+      case "CREATED": return t("ev.created", { plan });
+      case "PLAN_CHANGED": return t("ev.planChanged", { plan });
+      case "DOWNGRADE_SCHEDULED": return t("ev.downgradeScheduled", { plan });
+      case "CANCEL_REQUESTED": return t("ev.cancelRequested");
+      case "CANCEL_WITHDRAWN": return t("ev.cancelWithdrawn");
+      case "RENEWED": return t("ev.renewed");
+      case "STATUS_CHANGED":
+        if (x.toStatus === "ACTIVE") return t("ev.activated");
+        if (x.toStatus === "CANCELED") return t("ev.canceled");
+        return t("ev.status", { status: ts.has(x.toStatus) ? ts(x.toStatus) : x.toStatus });
+      default: return t("ev.updated");
+    }
+  };
   if (o.isLoading) return <Spinner />;
   const s = o.data?.subscription;
   const w = o.data?.wallet;
@@ -95,7 +115,7 @@ export default function BillingPage() {
               <p className="text-xs text-muted-foreground">{t("couponHelp")}</p>
             </div>
           )}
-          {live && <p className="mt-2 text-xs text-muted-foreground">{t("upgradeNote")}</p>}
+          {live && <p className="mt-2 text-xs text-muted-foreground">{s.complimentary ? t("complimentaryChangeNote") : t("upgradeNote")}</p>}
           <PricingTable currentPlan={live ? s.planCode : null} onChoose={(code) => act(async () => {
             if (live) await api("/billing/subscription/change-plan", { body: { planCode: code } });
             else {
@@ -123,7 +143,7 @@ export default function BillingPage() {
         <div className="mt-3">
           <Table head={["#", tu("status"), tu("total"), tu("tax"), tu("due"), tu("paid"), t("fiscal"), ""]}>
             {invoices.data?.map((i) => (
-              <tr key={i.id}><Td>{i.number ?? "—"}<span className="block text-xs text-muted-foreground">{i.kind}</span></Td><Td><StatusBadge status={i.status} /></Td>
+              <tr key={i.id}><Td>{i.number ?? "—"}<span className="block text-xs text-muted-foreground">{te.has(`invoiceKind.${i.kind}`) ? te(`invoiceKind.${i.kind}`) : i.kind}</span></Td><Td><StatusBadge status={i.status} /></Td>
                 <Td>{money(i.totalMinor, i.currency, locale)}</Td><Td>{money(i.taxMinor, i.currency, locale)}{i.reverseCharge && <span className="block text-xs">{t("reverseCharge")}</span>}</Td>
                 <Td className="text-xs">{date(i.dueAt, locale)}</Td><Td className="text-xs">{date(i.paidAt, locale)}</Td>
                 <Td>{i.fiscalStatus ? <><StatusBadge status={i.fiscalStatus} /> {i.fiscalNumber}</> : "—"}</Td>
@@ -134,9 +154,11 @@ export default function BillingPage() {
       </Card>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card><CardTitle>{t("transactions")}</CardTitle>
-          <ul className="mt-3 space-y-1 text-xs">{tx.data?.map((x, i) => <li key={i}>{dateTime(x.createdAt, locale)} · {x.type} · {x.amountMinor} · {x.description}</li>)}</ul></Card>
+          {tx.data?.length ? <ul className="mt-3 space-y-1 text-sm">{tx.data.map((x, i) => <li key={i} className="flex flex-wrap justify-between gap-2"><span><span className="text-muted-foreground">{dateTime(x.createdAt, locale)}</span> · {te.has(`creditType.${x.type}`) ? te(`creditType.${x.type}`) : x.type}</span><span className="tabular-nums">{money(x.amountMinor, w?.currency ?? "USD", locale)}</span></li>)}</ul>
+            : <p className="mt-3 text-sm text-muted-foreground">{tc("noData")}</p>}</Card>
         <Card><CardTitle>{t("history")}</CardTitle>
-          <ul className="mt-3 space-y-1 text-xs">{history.data?.map((x, i) => <li key={i}>{dateTime(x.createdAt, locale)} · {x.fromStatus ?? "∅"} → {x.toStatus} · {x.reason} · {x.actor}</li>)}</ul></Card>
+          {history.data?.length ? <ul className="mt-3 space-y-1 text-sm">{history.data.map((x, i) => <li key={i}><span className="text-muted-foreground">{dateTime(x.createdAt, locale)}</span> · {eventText(x)}</li>)}</ul>
+            : <p className="mt-3 text-sm text-muted-foreground">{tc("noData")}</p>}</Card>
       </div>
       <Stat label={tu("note")} value={<span className="text-sm font-normal">{tu("billingNote")}</span>} />
     </div>

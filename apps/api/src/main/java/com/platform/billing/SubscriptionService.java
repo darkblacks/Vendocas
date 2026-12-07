@@ -82,7 +82,7 @@ public class SubscriptionService {
         var coupon = coupons.forSubscription(s.getId());
         return new SubscriptionView(s.getId(), plan.code(), plan.name(), s.getStatus().name(), s.getCollectionMethod(), price.currency(),
                 price.unitAmountMinor(), s.getCurrentPeriodStart(), s.getCurrentPeriodEnd(), s.getGraceUntil(), s.isCancelAtPeriodEnd(), pending,
-                coupon.map(CouponService.Coupon::code).orElse(null), coupon.map(CouponService.Coupon::percentOff).orElse(null),
+                coupon.map(c -> CouponService.mask(c.code())).orElse(null), coupon.map(CouponService.Coupon::percentOff).orElse(null),
                 isComplimentary(s));
     }
 
@@ -170,7 +170,7 @@ public class SubscriptionService {
         recordEvent(s, null, SubscriptionStatus.DRAFT, null, plan.id(), "Subscription created", "user:" + userId, null);
         coupons.redeem(coupon, orgId, s.getId(), plan.code(), userId);
         s.setCurrentPeriodStart(clock.instant());
-        transition(s, SubscriptionStatus.ACTIVE, "Complimentary plan (coupon " + coupon.code() + ", 100% off)", "user:" + userId, null);
+        transition(s, SubscriptionStatus.ACTIVE, "Complimentary plan (100% coupon)", "user:" + userId, null);
         audit.user(orgId, userId, "subscription.started", "subscription", s.getId(),
                 Map.of("plan", plan.code(), "method", "COUPON", "coupon", coupon.code()));
         return new StartResult(s.getId(), s.getStatus().name(), null);

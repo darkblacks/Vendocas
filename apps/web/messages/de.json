@@ -438,7 +438,20 @@
     "complimentary": "Gratis",
     "complimentaryHelp": "Tarif durch Gutschein {code} freigeschaltet: ohne Kosten und ohne Karte.",
     "complimentaryActive": "Fertig! Ihr Tarif wurde durch den Gutschein freigeschaltet.",
-    "complimentaryCancelNote": "Der Gratis-Tarif endet sofort. Sie können später erneut abonnieren."
+    "complimentaryCancelNote": "Der Gratis-Tarif endet sofort. Sie können später erneut abonnieren.",
+    "ev": {
+      "created": "Abo im Tarif {plan} gestartet",
+      "activated": "Abo aktiviert",
+      "canceled": "Abo gekündigt",
+      "status": "Status: {status}",
+      "planChanged": "Tarif gewechselt zu {plan}",
+      "downgradeScheduled": "Wechsel zum Tarif {plan} zum Periodenende geplant",
+      "cancelRequested": "Kündigung zum Periodenende angefordert",
+      "cancelWithdrawn": "Kündigung zurückgenommen",
+      "renewed": "Verlängerung bezahlt",
+      "updated": "Abo aktualisiert"
+    },
+    "complimentaryChangeNote": "Ihr Gutschein deckt diese Tarife ab: Der Wechsel ist sofort und kostenlos."
   },
   "settings": {
     "title": "Einstellungen",
@@ -1448,11 +1461,99 @@
     "recurrence": {
       "DAILY": "Täglich",
       "WEEKLY": "Wöchentlich",
-      "MONTHLY": "Monatlich"
+      "MONTHLY": "Monatlich",
+      "ONCE": "Einmalig",
+      "CUSTOM_DAYS": "Ausgewählte Tage"
     },
     "match": {
       "ALL": "Alle",
       "ANY": "Mindestens eine"
+    },
+    "creditType": {
+      "PURCHASE": "Guthabenkauf",
+      "GRANT": "Guthaben gutgeschrieben",
+      "RESERVE": "Für Versand reserviert",
+      "RELEASE": "Reservierung freigegeben",
+      "DEBIT": "Guthaben genutzt",
+      "ADJUSTMENT": "Korrektur",
+      "REFUND": "Erstattung"
+    },
+    "invoiceKind": {
+      "SUBSCRIPTION": "Abo",
+      "CREDITS": "Guthaben",
+      "ADJUSTMENT": "Korrektur"
+    },
+    "senderKind": {
+      "EMAIL_DOMAIN": "Eigene Domain",
+      "PLATFORM_SUBDOMAIN": "Vendocas-Absender",
+      "EMAIL_ADDRESS": "E-Mail-Adresse",
+      "EMAIL_ALIAS": "E-Mail-Alias",
+      "SMS_NUMBER": "SMS-Nummer",
+      "SMS_ALPHA": "Absendername",
+      "SMS_SHORTCODE": "Kurzwahl",
+      "VOICE_NUMBER": "Sprachnummer",
+      "WHATSAPP_NUMBER": "WhatsApp-Nummer"
+    },
+    "capability": {
+      "SEND_TRANSACTIONAL": "Servicenachrichten",
+      "SEND_MARKETING": "Marketingnachrichten",
+      "INBOUND": "Antworten empfangen",
+      "MMS": "Bildnachrichten (MMS)",
+      "ALPHA_SENDER": "Absender mit Namen",
+      "MISSED_CALL": "Erkennung verpasster Anrufe"
+    },
+    "capReq": {
+      "EMAIL": "benötigt eine verifizierte Domain oder den Vendocas-Absender",
+      "WHATSAPP": "benötigt Ihr verbundenes WhatsApp-Business-Konto; vom Unternehmen gestartete Nachrichten nutzen genehmigte Vorlagen",
+      "SMS": "benötigt die Absenderregistrierung beim Netzbetreiber",
+      "VOICE": "benötigt eine Nummer (oder Rufumleitung dorthin) und einen Testanruf"
+    },
+    "capNote": {
+      "MMS": "nicht verfügbar; Kampagnen mit Bild senden einen Link",
+      "ALPHA_SENDER": "in diesem Land noch nicht freigeschaltet"
+    },
+    "callSource": {
+      "MISSED_CALL": "Verpasster Anruf",
+      "AUTOMATION": "Automatisierung",
+      "MANUAL": "Manuell"
+    },
+    "contactSource": {
+      "API": "API",
+      "INTEGRATION": "Integration",
+      "MANUAL": "Manuell angelegt",
+      "SDK_SIGNED": "Website",
+      "IMPORT": "Import",
+      "POS": "Ladentheke"
+    },
+    "legalBasis": {
+      "CONSENT": "Einwilligung",
+      "CONTRACT": "Vertrag",
+      "EXISTING_CUSTOMER_SOFT_OPT_IN": "Bestandskunde",
+      "LEGAL_OBLIGATION": "Rechtliche Pflicht",
+      "LEGITIMATE_INTEREST": "Berechtigtes Interesse"
+    },
+    "timelineKind": {
+      "EVENT": "Ereignis",
+      "MESSAGE": "Nachricht",
+      "CONSENT": "Einwilligung"
+    },
+    "direction": {
+      "INBOUND": "Empfangen",
+      "OUTBOUND": "Gesendet"
+    },
+    "block": {
+      "PLAN_OR_SUBSCRIPTION_INACTIVE": "Tarif ohne Kampagnen oder Abo inaktiv",
+      "BUDGET": "Budget der Ausführung erreicht",
+      "INSUFFICIENT_BALANCE": "Nicht genug Guthaben",
+      "DAILY_LIMIT": "Tägliches Versandlimit erreicht",
+      "MONTHLY_LIMIT": "Monatliches Versandlimit erreicht",
+      "MAX_RECIPIENTS": "Begrenzt durch maximale Empfängerzahl",
+      "BUDGET_PER_RUN": "Begrenzt durch Budget pro Ausführung",
+      "WALLET_BALANCE": "Begrenzt durch verfügbares Guthaben",
+      "NO_CONSENT": "Keine Einwilligung",
+      "FREQUENCY_CAP": "Nachrichtenlimit pro Kunde",
+      "SUPPRESSED": "Kontakt vom Versand ausgeschlossen",
+      "NO_ADDRESS_FOR_CHANNEL": "Keine Adresse für diesen Kanal"
     }
   },
   "ui": {
@@ -1564,5 +1665,44 @@
     "title": "Titel",
     "starterSubject": "Wir vermissen dich, {name}",
     "starterBody": "Lange nicht gesehen! Komm diese Woche wieder zu {business}."
+  },
+  "errors": {
+    "code": {
+      "UNAUTHENTICATED": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+      "INVALID_CREDENTIALS": "E-Mail oder Passwort falsch.",
+      "MFA_REQUIRED": "Geben Sie den Code aus Ihrer Authentifizierungs-App ein.",
+      "EMAIL_NOT_VERIFIED": "Bestätigen Sie Ihre E-Mail, um fortzufahren.",
+      "FORBIDDEN": "Dazu fehlt Ihnen die Berechtigung.",
+      "NOT_FOUND": "Nicht gefunden.",
+      "PLAN_FEATURE_REQUIRED": "Ihr Tarif enthält diese Funktion nicht. Tarife finden Sie unter Abrechnung.",
+      "SUBSCRIPTION_INACTIVE": "Ein aktives Abo ist erforderlich. Siehe Abrechnung.",
+      "INSUFFICIENT_BALANCE": "Nicht genug Guthaben. Kaufen Sie Guthaben unter Abrechnung.",
+      "PROVIDER_NOT_CONFIGURED": "Diese Funktion ist auf der Plattform noch nicht eingerichtet.",
+      "PROVIDER_ERROR": "Der externe Anbieter hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
+      "PROVIDER_MODE_MISMATCH": "Die Zahlungseinrichtung der Plattform ist inkonsistent. Wenden Sie sich an den Support.",
+      "RATE_LIMITED": "Zu viele Versuche. Warten Sie eine Minute und versuchen Sie es erneut.",
+      "POLICY_BLOCKED": "Durch die Versand- und Datenschutzregeln blockiert.",
+      "UNSUPPORTED_IN_COUNTRY": "In Ihrem Land noch nicht verfügbar.",
+      "PAYLOAD_TOO_LARGE": "Datei zu groß.",
+      "INTERNAL": "Bei uns ist etwas schiefgelaufen. Bitte versuchen Sie es erneut."
+    },
+    "detail": {
+      "couponInvalid": "Ungültiger oder abgelaufener Gutschein.",
+      "couponPlan": "Dieser Gutschein gilt nicht für den gewählten Tarif.",
+      "couponUnavailable": "Dieser Gutschein ist noch nicht verfügbar.",
+      "couponNotCovering": "Ihr Gutschein deckt diesen Tarif nicht ab. Kündigen Sie zum Wechseln den Gratis-Tarif und abonnieren Sie mit Zahlung.",
+      "planNotOnSale": "Dieser Tarif ist in Ihrem Land noch nicht erhältlich.",
+      "alreadySubscribed": "Sie haben bereits ein Abo. Nutzen Sie „Tarif wechseln“.",
+      "invoiceNeedsTaxId": "Rechnungszahlung erfordert eine Steuernummer. Ohne sie abonnieren Sie per Karte.",
+      "verifyEmail": "Bestätigen Sie Ihre E-Mail, um fortzufahren.",
+      "passwordShort": "Das Passwort braucht mindestens 10 Zeichen.",
+      "passwordSimple": "Passwort zu einfach. Mischen Sie Buchstaben, Zahlen und Symbole.",
+      "passwordEmail": "Das Passwort darf nicht der E-Mail entsprechen.",
+      "taxIdInvalid": "Ungültige Steuernummer.",
+      "subscriptionRequired": "Ein aktives Abo ist erforderlich.",
+      "creditPack": "Wählen Sie eines der Guthabenpakete.",
+      "noBillingCustomer": "Sie haben noch keine Abrechnung eingerichtet.",
+      "nothingToResume": "Es gibt nichts fortzusetzen."
+    }
   }
 }

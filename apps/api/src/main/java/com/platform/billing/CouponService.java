@@ -66,6 +66,12 @@ public class CouponService {
         return c;
     }
 
+    /** Shown to merchants: enough to recognise the coupon, not enough to reuse it (members other than the one who typed it see it too). */
+    public static String mask(String code) {
+        if (code == null || code.length() <= 5) return code;
+        return code.substring(0, 3) + "•••" + code.substring(code.length() - 2);
+    }
+
     public Optional<Coupon> find(String code) {
         return jdbc.query("SELECT " + COLUMNS + " FROM coupons WHERE upper(code) = ?", ROW, normalize(code)).stream().findFirst();
     }

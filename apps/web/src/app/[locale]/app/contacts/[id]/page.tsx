@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { api, errorMessage } from "@/lib/api";
-import { dateTime, money } from "@/lib/format";
+import { dateTime, humanize, money } from "@/lib/format";
 import { useCan } from "@/lib/auth";
 import { BASES, CHANNELS, PURPOSES, type Contact } from "@/features/types";
 import { CustomerMetrics } from "@/features/crm/customer-metrics";
@@ -16,6 +16,7 @@ interface TimelineItem { kind: string; type: string; channel?: string; status?: 
 export default function ContactDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const t = useTranslations();
+  const label = (ns: string, code?: string | null) => (code ? (t.has(`enums.${ns}.${code}`) ? t(`enums.${ns}.${code}` as never) : humanize(code)) : "");
   const locale = useLocale();
   const router = useRouter();
   const canManage = useCan("manage");
@@ -46,7 +47,7 @@ export default function ContactDetail({ params }: { params: Promise<{ id: string
             <Row k={t("contacts.lastPurchase")} v={dateTime(c.lastPurchaseAt, locale)} />
             <Row k="LTV" v={money(c.lifetimeValueMinor, c.lifetimeValueCurrency, locale)} />
             <Row k={t("contacts.tags")} v={<div className="flex flex-wrap justify-end gap-1">{c.tags.map((x) => <Badge key={x}>{x}</Badge>)}</div>} />
-            <Row k="Source" v={c.source} />
+            <Row k={t("ui.source")} v={label("contactSource", c.source)} />
           </dl>
         </Card>
         <Card className="lg:col-span-2">
@@ -56,8 +57,8 @@ export default function ContactDetail({ params }: { params: Promise<{ id: string
             {consents.data && consents.data.length > 0 && (
               <Table head={[t("common.channel"), t("common.purpose"), t("common.status"), t("contacts.legalBasis"), t("common.date")]}>
                 {consents.data.map((x) => (
-                  <tr key={x.channel + x.purpose}><Td>{x.channel}</Td><Td>{t(`automations.purposes.${x.purpose}`)}</Td><Td><StatusBadge status={x.status} /></Td>
-                    <Td className="text-xs">{x.legalBasis}</Td><Td className="text-xs">{dateTime(x.grantedAt ?? x.withdrawnAt, locale)}</Td></tr>
+                  <tr key={x.channel + x.purpose}><Td>{label("channel", x.channel)}</Td><Td>{t(`automations.purposes.${x.purpose}`)}</Td><Td><StatusBadge status={x.status} /></Td>
+                    <Td className="text-xs">{label("legalBasis", x.legalBasis)}</Td><Td className="text-xs">{dateTime(x.grantedAt ?? x.withdrawnAt, locale)}</Td></tr>
                 ))}
               </Table>
             )}
@@ -71,8 +72,8 @@ export default function ContactDetail({ params }: { params: Promise<{ id: string
           {timeline.data?.map((e, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2 border-b border-border pb-2">
               <span className="w-40 text-xs text-muted-foreground">{dateTime(e.occurredAt, locale)}</span>
-              <Badge>{e.kind}</Badge><span className="font-medium">{e.type}</span>
-              {e.channel && <Badge tone="info">{e.channel}</Badge>}{e.status && <StatusBadge status={e.status} />}
+              <Badge>{label("timelineKind", e.kind)}</Badge><span className="font-medium">{e.kind === "MESSAGE" ? label("direction", e.type) : e.kind === "CONSENT" ? (t.has(`status.${e.type}`) ? t(`status.${e.type}` as never) : humanize(e.type)) : humanize(e.type)}</span>
+              {e.channel && <Badge tone="info">{label("channel", e.channel)}</Badge>}{e.status && <StatusBadge status={e.status} />}
               <span className="text-muted-foreground">{e.summary}</span>
             </li>
           ))}

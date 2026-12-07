@@ -12,6 +12,8 @@ interface Msg { id: string; direction: string; channel: string; status: string; 
 export default function ConversationsPage() {
   const t = useTranslations("conversations");
   const ts = useTranslations("status");
+  const te = useTranslations("enums");
+  const ch = (c: string) => (te.has(`channel.${c}`) ? te(`channel.${c}` as never) : c);
   const locale = useLocale();
   const [status, setStatus] = useState("OPEN");
   const [sel, setSel] = useState<Conv | null>(null);
@@ -28,7 +30,7 @@ export default function ConversationsPage() {
             {list.data?.map((c) => (
               <li key={c.id}><button className={cn("w-full px-4 py-3 text-left hover:bg-muted", sel?.id === c.id && "bg-accent")} onClick={() => setSel(c)}>
                 <div className="flex justify-between"><span className="font-medium">{c.contactName ?? c.contactAddress}</span>{c.unreadCount > 0 && <Badge tone="info">{c.unreadCount}</Badge>}</div>
-                <div className="flex justify-between text-xs text-muted-foreground"><span>{c.channel}</span><span>{dateTime(c.lastMessageAt, locale)}</span></div>
+                <div className="flex justify-between text-xs text-muted-foreground"><span>{ch(c.channel)}</span><span>{dateTime(c.lastMessageAt, locale)}</span></div>
               </button></li>
             ))}
           </ul>
@@ -39,7 +41,7 @@ export default function ConversationsPage() {
           {sel && (
             <div className="flex h-full flex-col">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
-                <div><p className="font-medium">{sel.contactName ?? sel.contactAddress}</p><p className="text-xs text-muted-foreground">{sel.channel} · {sel.channel === "WHATSAPP" ? (sel.serviceWindowOpen ? t("windowOpen") : t("windowClosed")) : ""}</p></div>
+                <div><p className="font-medium">{sel.contactName ?? sel.contactAddress}</p><p className="text-xs text-muted-foreground">{ch(sel.channel)}{sel.channel === "WHATSAPP" ? " · " : ""}{sel.channel === "WHATSAPP" ? (sel.serviceWindowOpen ? t("windowOpen") : t("windowClosed")) : ""}</p></div>
                 <Button size="sm" variant="outline" onClick={async () => { await api(`/conversations/${sel.id}`, { method: "PATCH", body: { status: "CLOSED" } }); setSel(null); await list.refetch(); }}>{t("close")}</Button>
               </div>
               <ol className="my-3 max-h-[420px] flex-1 space-y-2 overflow-y-auto">

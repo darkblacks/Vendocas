@@ -157,14 +157,36 @@ public class BillingController {
                         inst(rs.getTimestamp(17))), TenantContext.current().orgId());
     }
 
-    public record EventView(String fromStatus, String toStatus, String reason, String actor, Instant createdAt) {}
+    /**
+     * {@code kind} tells the merchant UI what happened (CREATED, STATUS_CHANGED, PLAN_CHANGED, DOWNGRADE_SCHEDULED,
+     * CANCEL_REQUESTED, CANCEL_WITHDRAWN, RENEWED, UPDATED) so it never has to show the internal reason text.
+     */
+    public record EventView(String kind, String fromStatus, String toStatus, String planName, String reason, String actor, Instant createdAt) {}
 
     @GetMapping("/subscription/history")
     @RequiresPermission(Permission.BILLING_READ)
     public List<EventView> history() {
-        return jdbc.query("SELECT from_status, to_status, reason, actor, created_at FROM subscription_events WHERE organization_id = ? ORDER BY created_at DESC LIMIT 200",
-                (rs, n) -> new EventView(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), inst(rs.getTimestamp(5))),
-                TenantContext.current().orgId());
+        return jdbc.query("""
+                SELECT e.from_status, e.to_status, e.from_plan_id, e.to_plan_id, p.name, e.reason, e.actor, e.created_at
+                FROM subscription_events e LEFT JOIN plans p ON p.id = e.to_plan_id
+                WHERE e.organization_id = ? ORDER BY e.created_at DESC, e.id DESC LIMIT 200""", // ids are time-ordered (UUIDv7): same-transaction events keep their order
+                (rs, n) -> {
+                    String from = rs.getString(1), to = rs.getString(2), reason = rs.getString(6);
+                    Object fromPlan = rs.getObject(3), toPlan = rs.getObject(4);
+                    return new EventView(eventKind(from, to, fromPlan, toPlan, reason), from, to, rs.getString(5), reason, rs.getString(7), inst(rs.getTimestamp(8)));
+                }, TenantContext.current().orgId());
+    }
+
+    static String eventKind(String from, String to, Object fromPlan, Object toPlan, String reason) {
+        if (from == null) return "CREATED";
+        String r = reason == null ? "" : reason;
+        if (r.startsWith("Downgrade scheduled")) return "DOWNGRADE_SCHEDULED";
+        if (r.startsWith("Cancellation requested")) return "CANCEL_REQUESTED";
+        if (r.startsWith("Cancellation withdrawn")) return "CANCEL_WITHDRAWN";
+        if (r.startsWith("Renewal paid")) return "RENEWED";
+        if (fromPlan != null && toPlan != null && !fromPlan.equals(toPlan)) return "PLAN_CHANGED";
+        if (!from.equals(to)) return "STATUS_CHANGED";
+        return "UPDATED";
     }
 
     public record TransactionView(String type, long amountMinor, long balanceAfter, String referenceType, String description, Instant createdAt) {}

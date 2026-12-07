@@ -438,7 +438,20 @@
     "complimentary": "Cortesía",
     "complimentaryHelp": "Plan liberado por el cupón {code}: sin cobro y sin tarjeta.",
     "complimentaryActive": "¡Listo! Tu plan fue liberado por el cupón.",
-    "complimentaryCancelNote": "El plan de cortesía termina de inmediato. Podrás suscribirte de nuevo después."
+    "complimentaryCancelNote": "El plan de cortesía termina de inmediato. Podrás suscribirte de nuevo después.",
+    "ev": {
+      "created": "Suscripción iniciada en el plan {plan}",
+      "activated": "Suscripción activada",
+      "canceled": "Suscripción cancelada",
+      "status": "Estado: {status}",
+      "planChanged": "Plan cambiado a {plan}",
+      "downgradeScheduled": "Cambio al plan {plan} programado para el fin del período",
+      "cancelRequested": "Cancelación solicitada para el fin del período",
+      "cancelWithdrawn": "Cancelación deshecha",
+      "renewed": "Renovación pagada",
+      "updated": "Suscripción actualizada"
+    },
+    "complimentaryChangeNote": "Tu cupón cubre estos planes: el cambio es inmediato y sin costo."
   },
   "settings": {
     "title": "Ajustes",
@@ -1448,11 +1461,99 @@
     "recurrence": {
       "DAILY": "Diaria",
       "WEEKLY": "Semanal",
-      "MONTHLY": "Mensual"
+      "MONTHLY": "Mensual",
+      "ONCE": "Una vez",
+      "CUSTOM_DAYS": "Días elegidos"
     },
     "match": {
       "ALL": "Todas",
       "ANY": "Cualquiera"
+    },
+    "creditType": {
+      "PURCHASE": "Compra de créditos",
+      "GRANT": "Créditos otorgados",
+      "RESERVE": "Reserva para envío",
+      "RELEASE": "Reserva liberada",
+      "DEBIT": "Uso de créditos",
+      "ADJUSTMENT": "Ajuste",
+      "REFUND": "Reembolso"
+    },
+    "invoiceKind": {
+      "SUBSCRIPTION": "Suscripción",
+      "CREDITS": "Créditos",
+      "ADJUSTMENT": "Ajuste"
+    },
+    "senderKind": {
+      "EMAIL_DOMAIN": "Dominio propio",
+      "PLATFORM_SUBDOMAIN": "Remitente Vendocas",
+      "EMAIL_ADDRESS": "Dirección de correo",
+      "EMAIL_ALIAS": "Alias de correo",
+      "SMS_NUMBER": "Número de SMS",
+      "SMS_ALPHA": "Nombre de remitente",
+      "SMS_SHORTCODE": "Número corto",
+      "VOICE_NUMBER": "Número de voz",
+      "WHATSAPP_NUMBER": "Número de WhatsApp"
+    },
+    "capability": {
+      "SEND_TRANSACTIONAL": "Mensajes de servicio",
+      "SEND_MARKETING": "Mensajes de marketing",
+      "INBOUND": "Recibir respuestas",
+      "MMS": "Envío de imágenes (MMS)",
+      "ALPHA_SENDER": "Remitente con nombre",
+      "MISSED_CALL": "Detección de llamadas perdidas"
+    },
+    "capReq": {
+      "EMAIL": "requiere dominio verificado o el remitente Vendocas",
+      "WHATSAPP": "requiere tu cuenta de WhatsApp Business conectada; los mensajes iniciados por la empresa usan plantillas aprobadas",
+      "SMS": "requiere registrar el remitente con el operador",
+      "VOICE": "requiere un número (o desvío de llamadas a él) y una llamada de prueba"
+    },
+    "capNote": {
+      "MMS": "no disponible; las campañas con imagen envían un enlace",
+      "ALPHA_SENDER": "aún no habilitado en este país"
+    },
+    "callSource": {
+      "MISSED_CALL": "Llamada perdida",
+      "AUTOMATION": "Automatización",
+      "MANUAL": "Manual"
+    },
+    "contactSource": {
+      "API": "API",
+      "INTEGRATION": "Integración",
+      "MANUAL": "Alta manual",
+      "SDK_SIGNED": "Sitio web",
+      "IMPORT": "Importación",
+      "POS": "Mostrador"
+    },
+    "legalBasis": {
+      "CONSENT": "Consentimiento",
+      "CONTRACT": "Contrato",
+      "EXISTING_CUSTOMER_SOFT_OPT_IN": "Ya es cliente",
+      "LEGAL_OBLIGATION": "Obligación legal",
+      "LEGITIMATE_INTEREST": "Interés legítimo"
+    },
+    "timelineKind": {
+      "EVENT": "Evento",
+      "MESSAGE": "Mensaje",
+      "CONSENT": "Consentimiento"
+    },
+    "direction": {
+      "INBOUND": "Recibido",
+      "OUTBOUND": "Enviado"
+    },
+    "block": {
+      "PLAN_OR_SUBSCRIPTION_INACTIVE": "Plan sin campañas o suscripción inactiva",
+      "BUDGET": "Presupuesto de la ejecución alcanzado",
+      "INSUFFICIENT_BALANCE": "Créditos insuficientes",
+      "DAILY_LIMIT": "Límite diario de envío alcanzado",
+      "MONTHLY_LIMIT": "Límite mensual de envío alcanzado",
+      "MAX_RECIPIENTS": "Limitado por el máximo de destinatarios",
+      "BUDGET_PER_RUN": "Limitado por el presupuesto por ejecución",
+      "WALLET_BALANCE": "Limitado por los créditos disponibles",
+      "NO_CONSENT": "Sin consentimiento",
+      "FREQUENCY_CAP": "Límite de mensajes por cliente",
+      "SUPPRESSED": "Contacto bloqueado para envíos",
+      "NO_ADDRESS_FOR_CHANNEL": "Sin dirección para este canal"
     }
   },
   "ui": {
@@ -1564,5 +1665,44 @@
     "title": "título",
     "starterSubject": "Te extrañamos, {name}",
     "starterBody": "¡Hace tiempo que no te vemos! Vuelve a {business} esta semana."
+  },
+  "errors": {
+    "code": {
+      "UNAUTHENTICATED": "Tu sesión expiró. Vuelve a iniciar sesión.",
+      "INVALID_CREDENTIALS": "Correo o contraseña incorrectos.",
+      "MFA_REQUIRED": "Ingresa el código de tu app autenticadora.",
+      "EMAIL_NOT_VERIFIED": "Confirma tu correo para continuar.",
+      "FORBIDDEN": "No tienes permiso para hacer esto.",
+      "NOT_FOUND": "No encontrado.",
+      "PLAN_FEATURE_REQUIRED": "Tu plan no incluye esta función. Mira los planes en Facturación.",
+      "SUBSCRIPTION_INACTIVE": "Se necesita una suscripción activa. Mira Facturación.",
+      "INSUFFICIENT_BALANCE": "Créditos insuficientes. Compra créditos en Facturación.",
+      "PROVIDER_NOT_CONFIGURED": "Esta función aún no está configurada en la plataforma.",
+      "PROVIDER_ERROR": "El proveedor externo no respondió. Intenta de nuevo en unos instantes.",
+      "PROVIDER_MODE_MISMATCH": "La configuración de pagos de la plataforma es inconsistente. Contacta a soporte.",
+      "RATE_LIMITED": "Demasiados intentos. Espera un minuto e intenta de nuevo.",
+      "POLICY_BLOCKED": "Bloqueado por las reglas de envío y privacidad.",
+      "UNSUPPORTED_IN_COUNTRY": "Aún no disponible en tu país.",
+      "PAYLOAD_TOO_LARGE": "Archivo demasiado grande.",
+      "INTERNAL": "Algo salió mal de nuestro lado. Intenta de nuevo."
+    },
+    "detail": {
+      "couponInvalid": "Cupón inválido o vencido.",
+      "couponPlan": "Este cupón no vale para el plan elegido.",
+      "couponUnavailable": "Este cupón aún no está disponible.",
+      "couponNotCovering": "Tu cupón no cubre este plan. Para cambiar, cancela el plan de cortesía y suscríbete con pago.",
+      "planNotOnSale": "Este plan aún no está a la venta en tu país.",
+      "alreadySubscribed": "Ya tienes una suscripción. Usa \"Cambiar de plan\".",
+      "invoiceNeedsTaxId": "La factura empresarial requiere identificación fiscal. Sin ella, suscríbete con tarjeta.",
+      "verifyEmail": "Confirma tu correo para continuar.",
+      "passwordShort": "La contraseña necesita al menos 10 caracteres.",
+      "passwordSimple": "Contraseña demasiado simple. Mezcla letras, números y símbolos.",
+      "passwordEmail": "La contraseña no puede ser igual al correo.",
+      "taxIdInvalid": "Identificación fiscal inválida.",
+      "subscriptionRequired": "Se necesita una suscripción activa.",
+      "creditPack": "Elige uno de los paquetes de créditos.",
+      "noBillingCustomer": "Aún no tienes facturación configurada.",
+      "nothingToResume": "No hay nada para retomar."
+    }
   }
 }
