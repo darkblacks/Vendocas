@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,9 +35,12 @@ public class BillingController {
     private final JdbcTemplate jdbc;
     private final AppProperties props;
     private final QuotaService quotas;
+    private final CouponService coupons;
 
     public BillingController(Catalog catalog, SubscriptionService subscriptions, CreditWalletService wallet, PaymentProvider provider,
-                             EntitlementService entitlements, OrganizationService orgs, JdbcTemplate jdbc, AppProperties props, QuotaService quotas) {
+                             EntitlementService entitlements, OrganizationService orgs, JdbcTemplate jdbc, AppProperties props, QuotaService quotas,
+                             CouponService coupons) {
+        this.coupons = coupons;
         this.quotas = quotas;
         this.catalog = catalog;
         this.subscriptions = subscriptions;
@@ -91,14 +95,22 @@ public class BillingController {
     @RequiresPermission(Permission.ORG_READ)
     public List<Catalog.MarketPlanView> marketPlans() { return catalog.marketPlans(orgs.get(TenantContext.current().orgId()).getMarketCode()); }
 
-    public record StartRequest(@NotBlank String planCode, @NotBlank @Pattern(regexp = "CARD|INVOICE") String method) {}
+    public record StartRequest(@NotBlank String planCode, @NotBlank @Pattern(regexp = "CARD|INVOICE") String method,
+                               @Size(max = 40) String couponCode) {}
 
     @PostMapping("/subscription")
     @RequiresPermission(Permission.BILLING_MANAGE)
     public SubscriptionService.StartResult start(@Valid @RequestBody StartRequest req) {
         var t = TenantContext.current();
-        return subscriptions.start(t.orgId(), t.userId(), req.planCode(), req.method());
+        return subscriptions.start(t.orgId(), t.userId(), req.planCode(), req.method(), req.couponCode());
     }
+
+    public record CouponCheckRequest(@NotBlank @Size(max = 40) String code, @NotBlank String planCode) {}
+
+    /** Lets the merchant see the discount before subscribing (nothing is redeemed here). */
+    @PostMapping("/coupons/check")
+    @RequiresPermission(Permission.BILLING_MANAGE)
+    public CouponService.Quote checkCoupon(@Valid @RequestBody CouponCheckRequest req) { return coupons.quote(req.code(), req.planCode()); }
 
     public record ChangePlanRequest(@NotBlank String planCode) {}
 

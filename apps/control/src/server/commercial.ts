@@ -10,7 +10,7 @@ import type { Target } from "./platform";
  * (the operator's CRM). Every call uses the API's CONTROL_ADMIN_TOKEN from the vault, server-side only; the browser never
  * sees it. Merchant data is tenant data, so even reads need the admin token (the status token is not enough).
  */
-async function adminCall<T>(ctx: AuthContext, target: Target, method: "GET" | "PUT", path: string, body?: unknown, action?: string): Promise<T> {
+async function adminCall<T>(ctx: AuthContext, target: Target, method: "GET" | "PUT" | "POST", path: string, body?: unknown, action?: string): Promise<T> {
   let creds: Record<string, string>;
   try { creds = await reveal("VENDOCAS_API", target); } catch {
     throw new HttpError(409, "API_NOT_CONFIGURED", "Cadastre a API Vendocas deste ambiente em Credenciais");
@@ -107,4 +107,33 @@ export function merchants(ctx: AuthContext, target: Target, f: MerchantFilter) {
 export function merchant(ctx: AuthContext, target: Target, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(400, "BAD_REQUEST", "Lojista inválido");
   return adminCall<unknown>(ctx, target, "GET", `/internal/merchants/${id}`);
+}
+
+// ---------------------------------------------------------------- coupons
+
+export interface CouponCreate {
+  code: string; description?: string | null; percentOff: number; planCodes?: string[] | null; maxRedemptions?: number | null;
+  expiresAt?: string | null; stripeCouponId?: string | null;
+}
+export interface CouponChange {
+  active?: boolean; description?: string | null; maxRedemptions?: number | null; expiresAt?: string | null; clearExpiry?: boolean;
+  stripeCouponId?: string | null;
+}
+
+export const coupons = (ctx: AuthContext, target: Target) => adminCall<unknown[]>(ctx, target, "GET", "/internal/commercial/coupons");
+
+export const couponRedemptions = (ctx: AuthContext, target: Target, id: string) =>
+  adminCall<unknown[]>(ctx, target, "GET", `/internal/commercial/coupons/${encodeURIComponent(id)}/redemptions`);
+
+export async function createCoupon(ctx: AuthContext, target: Target, c: CouponCreate) {
+  const r = await adminCall<{ id: string }>(ctx, target, "POST", "/internal/commercial/coupons", c, "commercial.coupon_create");
+  // the code itself is not audited here: a 100% coupon is a credential
+  await audit(ctx.actor, "commercial.coupon_create", "SUCCESS", target, { id: r.id, percentOff: c.percentOff, plans: c.planCodes?.join(",") || "ALL" });
+  return r;
+}
+
+export async function updateCoupon(ctx: AuthContext, target: Target, id: string, change: CouponChange) {
+  const r = await adminCall<unknown>(ctx, target, "PUT", `/internal/commercial/coupons/${encodeURIComponent(id)}`, change, "commercial.coupon_update");
+  await audit(ctx.actor, "commercial.coupon_update", "SUCCESS", target, { id, ...change });
+  return r;
 }

@@ -28,6 +28,12 @@ export interface MerchantDetail {
   quotas: QuotaUsage[]; blockedLast7Days: Record<string, number>; contacts: number; recoveredMinorThisMonth: number; recoveredSalesThisMonth: number;
 }
 
+export interface Coupon {
+  id: string; code: string; description?: string | null; percentOff: number; planCodes: string[]; maxRedemptions?: number | null; timesRedeemed: number;
+  expiresAt?: string | null; stripeCouponId?: string | null; active: boolean; createdBy: string; createdAt: string;
+}
+export interface CouponRedemption { created_at: string; plan_code: string; percent_off: number; organization_id: string; trade_name: string; subscription_status: string }
+
 export const MARKET_LABEL: Record<MarketCode, string> = { BR: "Brasil", LATAM: "LATAM", US: "Estados Unidos", CA: "Canadá", EU: "Europa" };
 export const PLAN_LABEL: Record<string, string> = { ALERTA: "Alerta", ALERTA_VENDAS: "Alerta + Vendas", ILIMITADO: "Ilimitado" };
 export const CHANNEL_LABEL: Record<string, string> = { EMAIL: "E-mail", WHATSAPP: "WhatsApp", SMS: "SMS", VOICE: "Voz" };

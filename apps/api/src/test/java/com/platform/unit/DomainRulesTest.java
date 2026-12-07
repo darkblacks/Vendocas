@@ -101,6 +101,7 @@ class DomainRulesTest {
         assertThat(TaxIdValidator.isValid("EU_VAT", "GR", "EL123456789")).isTrue();
         assertThat(TaxIdValidator.isValid("EU_VAT", "PT", "PT12345678")).isFalse();
         assertThat(TaxIdValidator.typeAllowedFor("BR", "US_EIN")).isFalse();
+        assertThat(TaxIdValidator.typeAllowedFor("BR", "NONE")).isTrue();
     }
 
     @Test
@@ -126,7 +127,8 @@ class DomainRulesTest {
         assertThat(SubscriptionStatus.ACTIVE.canTransitionTo(SubscriptionStatus.PAST_DUE)).isTrue();
         assertThat(SubscriptionStatus.PAST_DUE.canTransitionTo(SubscriptionStatus.GRACE_PERIOD)).isTrue();
         assertThat(SubscriptionStatus.CANCELED.canTransitionTo(SubscriptionStatus.ACTIVE)).isFalse();
-        assertThat(SubscriptionStatus.DRAFT.canTransitionTo(SubscriptionStatus.ACTIVE)).isFalse();
+        assertThat(SubscriptionStatus.DRAFT.canTransitionTo(SubscriptionStatus.ACTIVE)).isTrue(); // complimentary (100% coupon)
+        assertThat(SubscriptionStatus.DRAFT.canTransitionTo(SubscriptionStatus.PAST_DUE)).isFalse();
         assertThat(SubscriptionStatus.SUSPENDED.entitlesService()).isFalse();
         assertThat(SubscriptionStatus.GRACE_PERIOD.entitlesService()).isTrue();
     }

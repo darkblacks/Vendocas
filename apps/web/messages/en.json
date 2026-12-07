@@ -180,9 +180,10 @@
     "contactEmail": "Contact email",
     "financeEmail": "Finance email (invoices)",
     "terms": "I accept the Terms of Service and the Data Processing terms.",
-    "taxHelpBR": "CNPJ (alphanumeric format supported) or CPF.",
+    "taxHelpBR": "No CNPJ? That's fine: choose \"I don't have a CNPJ\" and pay by credit card. If you have a CNPJ or CPF, enter it.",
     "taxHelpUS": "EIN, if you have one.",
-    "taxHelpEU": "VAT ID including country prefix, if VAT-registered."
+    "taxHelpEU": "VAT ID including country prefix, if VAT-registered.",
+    "taxNone": "I don't have a CNPJ (I pay by card)"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -429,7 +430,15 @@
     "pendingDowngrade": "Changes to {plan} at period end",
     "reverseCharge": "Reverse charge",
     "usage": "Included messages",
-    "usageHelp": "Messages included in your plan this billing period. Above the quota, extra credits are used."
+    "usageHelp": "Messages included in your plan this billing period. Above the quota, extra credits are used.",
+    "coupon": "Discount coupon",
+    "couponPlaceholder": "e.g. PROMO10",
+    "couponHelp": "Optional. The discount applies to the plan you choose below.",
+    "couponApplied": "coupon {code} (-{percent}%)",
+    "complimentary": "Complimentary",
+    "complimentaryHelp": "Plan unlocked by coupon {code}: no charge and no card.",
+    "complimentaryActive": "Done! Your plan was unlocked by the coupon.",
+    "complimentaryCancelNote": "The complimentary plan ends immediately. You can subscribe again later."
   },
   "settings": {
     "title": "Settings",

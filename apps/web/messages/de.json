@@ -180,9 +180,10 @@
     "contactEmail": "Kontakt-E-Mail",
     "financeEmail": "E-Mail Buchhaltung (Rechnungen)",
     "terms": "Ich akzeptiere die Nutzungsbedingungen und die Bedingungen zur Auftragsverarbeitung.",
-    "taxHelpBR": "CNPJ (alphanumerisches Format unterstützt) oder CPF.",
+    "taxHelpBR": "Keine CNPJ? Kein Problem: Wählen Sie „Ich habe keine CNPJ“ und zahlen Sie per Kreditkarte. Mit CNPJ oder CPF tragen Sie die Nummer ein.",
     "taxHelpUS": "EIN, falls vorhanden.",
-    "taxHelpEU": "USt-IdNr. mit Länderpräfix, falls umsatzsteuerpflichtig."
+    "taxHelpEU": "USt-IdNr. mit Länderpräfix, falls umsatzsteuerpflichtig.",
+    "taxNone": "Ich habe keine CNPJ (Zahlung per Karte)"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -429,7 +430,15 @@
     "pendingDowngrade": "Wechselt zum Ende des Zeitraums zu {plan}",
     "reverseCharge": "Umkehr der Steuerschuld",
     "usage": "Enthaltene Nachrichten",
-    "usageHelp": "Nachrichten, die in Ihrem Tarif in diesem Abrechnungszeitraum enthalten sind. Über dem Kontingent wird Zusatzguthaben genutzt."
+    "usageHelp": "Nachrichten, die in Ihrem Tarif in diesem Abrechnungszeitraum enthalten sind. Über dem Kontingent wird Zusatzguthaben genutzt.",
+    "coupon": "Gutscheincode",
+    "couponPlaceholder": "z. B. PROMO10",
+    "couponHelp": "Optional. Der Rabatt gilt für den unten gewählten Tarif.",
+    "couponApplied": "Gutschein {code} (-{percent} %)",
+    "complimentary": "Gratis",
+    "complimentaryHelp": "Tarif durch Gutschein {code} freigeschaltet: ohne Kosten und ohne Karte.",
+    "complimentaryActive": "Fertig! Ihr Tarif wurde durch den Gutschein freigeschaltet.",
+    "complimentaryCancelNote": "Der Gratis-Tarif endet sofort. Sie können später erneut abonnieren."
   },
   "settings": {
     "title": "Einstellungen",

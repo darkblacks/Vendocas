@@ -93,10 +93,11 @@ public class StripePaymentProvider implements PaymentProvider {
     }
 
     @Override
-    public CheckoutResult createSubscriptionCheckout(String customerId, String priceId, UUID subscriptionId, String successUrl, String cancelUrl) {
+    public CheckoutResult createSubscriptionCheckout(String customerId, String priceId, UUID subscriptionId, String successUrl, String cancelUrl,
+                                                     String couponId) {
         requirePrice(priceId);
         try {
-            var params = SessionCreateParams.builder()
+            var builder = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.SUBSCRIPTION)
                     .setCustomer(customerId)
                     .setClientReferenceId(subscriptionId.toString())
@@ -110,8 +111,9 @@ public class StripePaymentProvider implements PaymentProvider {
                             .setName(SessionCreateParams.CustomerUpdate.Name.AUTO).build())
                     .setSubscriptionData(SessionCreateParams.SubscriptionData.builder()
                             .putMetadata("subscription_id", subscriptionId.toString()).build())
-                    .putMetadata("subscription_id", subscriptionId.toString())
-                    .build();
+                    .putMetadata("subscription_id", subscriptionId.toString());
+            if (couponId != null) builder.addDiscount(SessionCreateParams.Discount.builder().setCoupon(couponId).build());
+            var params = builder.build();
             Session s = client().v1().checkout().sessions().create(params,
                     RequestOptions.builder().setIdempotencyKey("checkout-" + subscriptionId).build());
             return new CheckoutResult(s.getId(), s.getUrl());
@@ -121,19 +123,22 @@ public class StripePaymentProvider implements PaymentProvider {
     }
 
     @Override
-    public InvoiceSubscriptionResult createInvoiceSubscription(String customerId, String priceId, UUID subscriptionId, int daysUntilDue) {
+    public InvoiceSubscriptionResult createInvoiceSubscription(String customerId, String priceId, UUID subscriptionId, int daysUntilDue,
+                                                               String couponId) {
         requirePrice(priceId);
         try {
             // Payment methods offered on the hosted invoice page (bank transfer, boleto, ACH, SEPA…) are those
             // enabled in the Stripe Dashboard invoice settings for the seller account; not hard-coded here.
-            Subscription s = client().v1().subscriptions().create(SubscriptionCreateParams.builder()
+            var builder = SubscriptionCreateParams.builder()
                     .setCustomer(customerId)
                     .addItem(SubscriptionCreateParams.Item.builder().setPrice(priceId).build())
                     .setCollectionMethod(SubscriptionCreateParams.CollectionMethod.SEND_INVOICE)
                     .setDaysUntilDue((long) daysUntilDue)
                     .setAutomaticTax(SubscriptionCreateParams.AutomaticTax.builder().setEnabled(props.stripe().automaticTax()).build())
-                    .putMetadata("subscription_id", subscriptionId.toString())
-                    .build(), RequestOptions.builder().setIdempotencyKey("invoice-sub-" + subscriptionId).build());
+                    .putMetadata("subscription_id", subscriptionId.toString());
+            if (couponId != null) builder.addDiscount(SubscriptionCreateParams.Discount.builder().setCoupon(couponId).build());
+            Subscription s = client().v1().subscriptions().create(builder.build(),
+                    RequestOptions.builder().setIdempotencyKey("invoice-sub-" + subscriptionId).build());
             return new InvoiceSubscriptionResult(s.getId());
         } catch (StripeException e) {
             throw providerError(e);

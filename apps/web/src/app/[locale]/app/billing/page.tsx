@@ -7,11 +7,11 @@ import { date, dateTime, money } from "@/lib/format";
 import { useCan } from "@/lib/auth";
 import { PricingTable } from "@/features/marketing/pricing-table";
 import { QuotaBars } from "@/features/crm/quota-bars";
-import { Alert, Button, Card, CardTitle, PageHeader, Spinner, Stat, StatusBadge, Table, Td } from "@/components/ui";
+import { Alert, Button, Card, CardTitle, Input, PageHeader, Spinner, Stat, StatusBadge, Table, Td } from "@/components/ui";
 
 interface Overview {
   subscription?: { planCode: string; planName: string; status: string; collectionMethod: string; currency: string; amountMinor: number; currentPeriodEnd?: string;
-    cancelAtPeriodEnd: boolean; pendingPlanCode?: string; graceUntil?: string };
+    cancelAtPeriodEnd: boolean; pendingPlanCode?: string; graceUntil?: string; couponCode?: string; percentOff?: number; complimentary?: boolean };
   wallet: { currency: string; balanceMinor: number; reservedMinor: number }; providerConfigured: boolean; creditPacks: number[];
 }
 interface Invoice { id: string; kind: string; status: string; number?: string; currency: string; totalMinor: number; taxMinor: number; reverseCharge: boolean; dueAt?: string; paidAt?: string; hostedUrl?: string; pdfUrl?: string; fiscalStatus?: string; fiscalNumber?: string; createdAt: string }
@@ -25,8 +25,10 @@ export default function BillingPage() {
   const tx = useQuery({ queryKey: ["wallet-tx"], queryFn: () => api<{ type: string; amountMinor: number; balanceAfter: number; description?: string; createdAt: string }[]>("/billing/wallet/transactions") });
   const history = useQuery({ queryKey: ["sub-history"], queryFn: () => api<{ fromStatus?: string; toStatus: string; reason: string; actor: string; createdAt: string }[]>("/billing/subscription/history") });
   const [method, setMethod] = useState<"CARD" | "INVOICE">("CARD");
+  const [coupon, setCoupon] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const act = async (fn: () => Promise<unknown>) => { setError(null); try { await fn(); await o.refetch(); await history.refetch(); } catch (e) { setError(errorMessage(e)); } };
+  const act = async (fn: () => Promise<unknown>) => { setError(null); setNotice(null); try { await fn(); await o.refetch(); await history.refetch(); } catch (e) { setError(errorMessage(e)); } };
   if (o.isLoading) return <Spinner />;
   const s = o.data?.subscription;
   const w = o.data?.wallet;
@@ -36,21 +38,27 @@ export default function BillingPage() {
       <PageHeader title={t("title")} />
       {o.data && !o.data.providerConfigured && <Alert tone="warning" title={t("providerMissing")} />}
       {error && <Alert tone="danger" title={error} />}
+      {notice && <Alert tone="success" title={notice} />}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardTitle>{t("plan")}</CardTitle>
           {live ? (
             <div className="mt-3 space-y-2 text-sm">
-              <p className="text-xl font-semibold">{s.planName} · {money(s.amountMinor, s.currency, locale)}/mo <StatusBadge status={s.status} /></p>
-              <p className="text-muted-foreground">{s.collectionMethod === "SEND_INVOICE" ? t("invoice") : t("card")} · {t("nextCharge")}: {date(s.currentPeriodEnd, locale)}</p>
+              {s.complimentary ? (<>
+                <p className="text-xl font-semibold">{s.planName} · {t("complimentary")} <StatusBadge status={s.status} /></p>
+                <p className="text-muted-foreground">{t("complimentaryHelp", { code: s.couponCode ?? "" })}</p>
+              </>) : (<>
+                <p className="text-xl font-semibold">{s.planName} · {money(s.amountMinor, s.currency, locale)}/mo <StatusBadge status={s.status} /></p>
+                <p className="text-muted-foreground">{s.collectionMethod === "SEND_INVOICE" ? t("invoice") : t("card")} · {t("nextCharge")}: {date(s.currentPeriodEnd, locale)}{s.couponCode && s.percentOff ? ` · ${t("couponApplied", { code: s.couponCode, percent: s.percentOff })}` : ""}</p>
+              </>)}
               {s.pendingPlanCode && <Alert title={t("pendingDowngrade", { plan: s.pendingPlanCode })} />}
               {s.graceUntil && <Alert tone="warning" title={`Grace until ${dateTime(s.graceUntil, locale)}`} />}
               {canManage && (
                 <div className="flex flex-wrap gap-2 pt-2">
-                  {s.collectionMethod === "CHARGE_AUTOMATICALLY" && <Button variant="outline" onClick={() => act(async () => { const r = await api<{ url: string }>("/billing/portal", { method: "POST" }); window.location.href = r.url; })}>{t("manageCard")}</Button>}
+                  {s.collectionMethod === "CHARGE_AUTOMATICALLY" && !s.complimentary && <Button variant="outline" onClick={() => act(async () => { const r = await api<{ url: string }>("/billing/portal", { method: "POST" }); window.location.href = r.url; })}>{t("manageCard")}</Button>}
                   {s.cancelAtPeriodEnd
                     ? <Button onClick={() => act(() => api("/billing/subscription/resume", { method: "POST" }))}>{t("resume")}</Button>
-                    : <Button variant="danger" onClick={() => confirm(t("cancelNote")) && act(() => api("/billing/subscription/cancel", { method: "POST" }))}>{t("cancel")}</Button>}
+                    : <Button variant="danger" onClick={() => confirm(s.complimentary ? t("complimentaryCancelNote") : t("cancelNote")) && act(() => api("/billing/subscription/cancel", { method: "POST" }))}>{t("cancel")}</Button>}
                 </div>
               )}
               {s.cancelAtPeriodEnd && <Alert tone="warning" title={t("cancelNote")} />}
@@ -78,10 +86,25 @@ export default function BillingPage() {
             </div>
           )}
           {!live && method === "INVOICE" && <p className="mt-2 text-xs text-muted-foreground">{t("invoiceHelp")}</p>}
+          {!live && (
+            <div className="mt-3 max-w-sm space-y-1">
+              <label htmlFor="coupon" className="text-sm font-medium">{t("coupon")}</label>
+              <Input id="coupon" value={coupon} maxLength={40} autoComplete="off" placeholder={t("couponPlaceholder")}
+                onChange={(e) => setCoupon(e.target.value.toUpperCase().replace(/\s/g, ""))} />
+              <p className="text-xs text-muted-foreground">{t("couponHelp")}</p>
+            </div>
+          )}
           {live && <p className="mt-2 text-xs text-muted-foreground">{t("upgradeNote")}</p>}
           <PricingTable currentPlan={live ? s.planCode : null} onChoose={(code) => act(async () => {
             if (live) await api("/billing/subscription/change-plan", { body: { planCode: code } });
-            else { const r = await api<{ checkoutUrl?: string }>("/billing/subscription", { body: { planCode: code, method } }); if (r.checkoutUrl) window.location.href = r.checkoutUrl; }
+            else {
+              const couponCode = coupon.trim() || undefined;
+              // Check the coupon first so a wrong code never opens a full-price checkout.
+              const q = couponCode ? await api<{ percentOff: number; complimentary: boolean }>("/billing/coupons/check", { body: { code: couponCode, planCode: code } }) : null;
+              const r = await api<{ status: string; checkoutUrl?: string }>("/billing/subscription", { body: { planCode: code, method, couponCode } });
+              if (r.checkoutUrl) window.location.href = r.checkoutUrl;
+              else if (q?.complimentary) { setCoupon(""); setNotice(t("complimentaryActive")); }
+            }
           })} />
         </Card>
       )}

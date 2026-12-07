@@ -180,9 +180,10 @@
     "contactEmail": "Correo de contacto",
     "financeEmail": "Correo de facturación",
     "terms": "Acepto los Términos del Servicio y el acuerdo de Tratamiento de Datos.",
-    "taxHelpBR": "CNPJ (incluido formato alfanumérico) o CPF.",
+    "taxHelpBR": "¿Sin CNPJ? No pasa nada: elige \"No tengo CNPJ\" y paga con tarjeta de crédito. Si tienes CNPJ o CPF, ingrésalo.",
     "taxHelpUS": "EIN, si lo tienes.",
-    "taxHelpEU": "NIF-IVA con prefijo de país, si estás registrado."
+    "taxHelpEU": "NIF-IVA con prefijo de país, si estás registrado.",
+    "taxNone": "No tengo CNPJ (pago con tarjeta)"
   },
   "dashboard": {
     "title": "Panel",
@@ -429,7 +430,15 @@
     "pendingDowngrade": "Cambia a {plan} al final del periodo",
     "reverseCharge": "Inversión del sujeto pasivo",
     "usage": "Mensajes incluidos",
-    "usageHelp": "Mensajes incluidos en tu plan en este período. Por encima de la cuota se usan créditos extra."
+    "usageHelp": "Mensajes incluidos en tu plan en este período. Por encima de la cuota se usan créditos extra.",
+    "coupon": "Cupón de descuento",
+    "couponPlaceholder": "Ej.: PROMO10",
+    "couponHelp": "Opcional. El descuento se aplica al plan que elijas abajo.",
+    "couponApplied": "cupón {code} (-{percent}%)",
+    "complimentary": "Cortesía",
+    "complimentaryHelp": "Plan liberado por el cupón {code}: sin cobro y sin tarjeta.",
+    "complimentaryActive": "¡Listo! Tu plan fue liberado por el cupón.",
+    "complimentaryCancelNote": "El plan de cortesía termina de inmediato. Podrás suscribirte de nuevo después."
   },
   "settings": {
     "title": "Ajustes",

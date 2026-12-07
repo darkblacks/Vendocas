@@ -31,6 +31,22 @@ tolerância de 300 s (anti-replay).
 Boleto via Stripe só é possível se a conta vendedora for brasileira. **Pix Automático**: não implementado — exige PSP
 brasileiro compatível; a interface `PaymentProvider` permite um segundo adaptador.
 
+## Cupons
+Criados só pelo dono no Control Center (**Cupons**, `/internal/commercial/coupons` com `CONTROL_ADMIN_TOKEN`); o lojista
+digita o código ao assinar (`POST /api/v1/billing/coupons/check` para ver o desconto, `couponCode` em `POST /billing/subscription`).
+- **100% = plano cortesia**: a assinatura vai direto de `DRAFT` para `ACTIVE` com provider `COUPON`, sem cliente, checkout,
+  cartão ou fatura na Stripe. Troca de plano só para planos que o mesmo cupom cobre; cancelar encerra na hora. Funciona mesmo
+  antes de o plano ter preço no mercado do lojista (o preço vira só referência). O **cupom mestre** é um cupom 100% sem
+  restrição de plano nem limite de usos (botão "Gerar cupom mestre" na tela).
+- **Desconto parcial**: aplicado pela Stripe no checkout (ou na assinatura por fatura) via `stripe_coupon_id`, que o dono cria
+  na Stripe e informa no cupom. Sem esse id o código é recusado — nunca se cobra o preço cheio em silêncio.
+- Limite de usos (`max_redemptions`, atômico), validade, desativação e histórico de usos (`coupon_redemptions`).
+- Tentativas limitadas a 10/min por IP (os códigos podem valer um plano).
+
+## Brasil sem CNPJ
+O público principal no Brasil é o negócio informal: a loja pode ser criada sem documento (`tax_id_type = NONE`, pessoa
+física) e assina com cartão. CNPJ só é exigido para fatura empresarial (boleto/transferência).
+
 ## Ambiente, modo do Stripe e emissão fiscal
 Configurações independentes e separação Billing/Fiscal: [environments-billing-fiscal.md](environments-billing-fiscal.md).
 

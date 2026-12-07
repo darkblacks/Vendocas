@@ -27,12 +27,15 @@ import java.util.UUID;
  *   <li>Downgrade: takes effect at the end of the current period, no refund for the remainder.</li>
  *   <li>Cancel: at period end; data kept for the retention period; can be undone before period end.</li>
  *   <li>Reactivation after CANCELED/EXPIRED: a new subscription, configuration preserved.</li>
- *   <li>Paid service only after a provider-confirmed payment (invoice.paid / paid checkout).</li>
+ *   <li>Paid service only after a provider-confirmed payment (invoice.paid / paid checkout) — except a 100% coupon
+ *       (complimentary plan), which is activated locally with provider {@code COUPON} and never reaches the payment provider.</li>
  * </ul>
  */
 @Service
 public class SubscriptionService {
     public static final Duration GRACE = Duration.ofDays(7);
+    /** Provider of complimentary (100% coupon) subscriptions: no payment provider objects exist for them. */
+    public static final String COMPLIMENTARY = "COUPON";
     private final SubscriptionRepository subs;
     private final Catalog catalog;
     private final PaymentProvider provider;
@@ -43,9 +46,12 @@ public class SubscriptionService {
     private final JobService jobs;
     private final AppProperties props;
     private final Clock clock;
+    private final CouponService coupons;
 
     public SubscriptionService(SubscriptionRepository subs, Catalog catalog, PaymentProvider provider, OrganizationService orgs,
-                               JdbcTemplate jdbc, AuditService audit, OutboxService outbox, JobService jobs, AppProperties props, Clock clock) {
+                               JdbcTemplate jdbc, AuditService audit, OutboxService outbox, JobService jobs, AppProperties props, Clock clock,
+                               CouponService coupons) {
+        this.coupons = coupons;
         this.subs = subs;
         this.catalog = catalog;
         this.provider = provider;
@@ -60,7 +66,8 @@ public class SubscriptionService {
 
     public record SubscriptionView(UUID id, String planCode, String planName, String status, String collectionMethod, String currency,
                                    long amountMinor, Instant currentPeriodStart, Instant currentPeriodEnd, Instant graceUntil,
-                                   boolean cancelAtPeriodEnd, String pendingPlanCode) {}
+                                   boolean cancelAtPeriodEnd, String pendingPlanCode, String couponCode, Integer percentOff,
+                                   boolean complimentary) {}
 
     public record StartResult(UUID subscriptionId, String status, String checkoutUrl) {}
 
@@ -72,13 +79,23 @@ public class SubscriptionService {
         var plan = catalog.plan(s.getPlanId());
         var price = catalog.priceById(s.getPriceId());
         String pending = s.getPendingPlanId() == null ? null : catalog.plan(s.getPendingPlanId()).code();
+        var coupon = coupons.forSubscription(s.getId());
         return new SubscriptionView(s.getId(), plan.code(), plan.name(), s.getStatus().name(), s.getCollectionMethod(), price.currency(),
-                price.unitAmountMinor(), s.getCurrentPeriodStart(), s.getCurrentPeriodEnd(), s.getGraceUntil(), s.isCancelAtPeriodEnd(), pending);
+                price.unitAmountMinor(), s.getCurrentPeriodStart(), s.getCurrentPeriodEnd(), s.getGraceUntil(), s.isCancelAtPeriodEnd(), pending,
+                coupon.map(CouponService.Coupon::code).orElse(null), coupon.map(CouponService.Coupon::percentOff).orElse(null),
+                isComplimentary(s));
     }
 
-    /** Starts a subscription. method = CARD (hosted checkout) or INVOICE (business invoicing). */
+    static boolean isComplimentary(Subscription s) { return COMPLIMENTARY.equals(s.getProvider()); }
+
+    public StartResult start(UUID orgId, UUID userId, String planCode, String method) { return start(orgId, userId, planCode, method, null); }
+
+    /**
+     * Starts a subscription. method = CARD (hosted checkout) or INVOICE (business invoicing). With a 100% coupon the
+     * plan is activated at once (no checkout, no payment method); a partial coupon is applied by the payment provider.
+     */
     @Transactional
-    public StartResult start(UUID orgId, UUID userId, String planCode, String method) {
+    public StartResult start(UUID orgId, UUID userId, String planCode, String method, String couponCode) {
         var live = subs.findLive(orgId);
         if (live.isPresent()) {
             Subscription s = live.get();
@@ -91,6 +108,13 @@ public class SubscriptionService {
         }
         Organization org = orgs.get(orgId);
         var plan = catalog.plan(planCode);
+        CouponService.Coupon coupon = couponCode == null || couponCode.isBlank() ? null : coupons.requireUsable(couponCode, plan.code());
+        if (coupon != null && coupon.complimentary()) {
+            var reference = catalog.price(plan.id(), org.getMarketCode(), org.getBillingCurrency())
+                    .or(() -> catalog.anyActivePrice(plan.id(), org.getMarketCode()))
+                    .orElseThrow(() -> ApiException.badRequest("Plan is not on sale yet"));
+            return startComplimentary(orgId, userId, plan, reference, coupon);
+        }
         var price = catalog.price(plan.id(), org.getMarketCode(), org.getBillingCurrency())
                 .orElseThrow(() -> ApiException.badRequest("Plan is not on sale in this market yet"));
         boolean invoice = "INVOICE".equals(method);
@@ -107,24 +131,49 @@ public class SubscriptionService {
         s.setProvider(provider.name());
         s.setCreatedAt(clock.instant());
         s.setUpdatedAt(clock.instant());
-        subs.saveAndFlush(s);
+        s = subs.saveAndFlush(s); // managed instance: later changes (status, provider ids) must be persisted
         recordEvent(s, null, SubscriptionStatus.DRAFT, null, plan.id(), "Subscription created", "user:" + userId, null);
+        String providerCoupon = coupon == null ? null : coupon.stripeCouponId();
+        if (coupon != null) coupons.redeem(coupon, orgId, s.getId(), plan.code(), userId);
 
         String url = null;
         if (invoice) {
-            var res = provider.createInvoiceSubscription(customerId, price.stripePriceId(), s.getId(), props.stripe().invoiceDaysUntilDue());
+            var res = provider.createInvoiceSubscription(customerId, price.stripePriceId(), s.getId(), props.stripe().invoiceDaysUntilDue(), providerCoupon);
             s.setProviderSubscriptionId(res.providerSubscriptionId());
             transition(s, SubscriptionStatus.PAYMENT_PENDING, "Invoice billing requested; awaiting first payment", "user:" + userId, null);
         } else {
             String base = props.publicUrl();
             var res = provider.createSubscriptionCheckout(customerId, price.stripePriceId(), s.getId(),
-                    base + "/app/billing?checkout=success", base + "/app/billing?checkout=canceled");
+                    base + "/app/billing?checkout=success", base + "/app/billing?checkout=canceled", providerCoupon);
             s.setProviderCheckoutId(res.sessionId());
             url = res.url();
             transition(s, SubscriptionStatus.CHECKOUT_PENDING, "Checkout session created", "user:" + userId, null);
         }
-        audit.user(orgId, userId, "subscription.started", "subscription", s.getId(), Map.of("plan", planCode, "method", method));
+        audit.user(orgId, userId, "subscription.started", "subscription", s.getId(), coupon == null
+                ? Map.of("plan", planCode, "method", method) : Map.of("plan", planCode, "method", method, "coupon", coupon.code()));
         return new StartResult(s.getId(), s.getStatus().name(), url);
+    }
+
+    /** 100% coupon: active immediately, no payment-provider customer, checkout, invoice or card. */
+    private StartResult startComplimentary(UUID orgId, UUID userId, Catalog.PlanRow plan, Catalog.PriceRow price, CouponService.Coupon coupon) {
+        Subscription s = new Subscription();
+        s.setId(Ids.newId());
+        s.setOrganizationId(orgId);
+        s.setPlanId(plan.id());
+        s.setPriceId(price.id());
+        s.setStatus(SubscriptionStatus.DRAFT);
+        s.setCollectionMethod("CHARGE_AUTOMATICALLY");
+        s.setProvider(COMPLIMENTARY);
+        s.setCreatedAt(clock.instant());
+        s.setUpdatedAt(clock.instant());
+        s = subs.saveAndFlush(s); // managed instance: later changes (status, provider ids) must be persisted
+        recordEvent(s, null, SubscriptionStatus.DRAFT, null, plan.id(), "Subscription created", "user:" + userId, null);
+        coupons.redeem(coupon, orgId, s.getId(), plan.code(), userId);
+        s.setCurrentPeriodStart(clock.instant());
+        transition(s, SubscriptionStatus.ACTIVE, "Complimentary plan (coupon " + coupon.code() + ", 100% off)", "user:" + userId, null);
+        audit.user(orgId, userId, "subscription.started", "subscription", s.getId(),
+                Map.of("plan", plan.code(), "method", "COUPON", "coupon", coupon.code()));
+        return new StartResult(s.getId(), s.getStatus().name(), null);
     }
 
     @Transactional
@@ -138,6 +187,22 @@ public class SubscriptionService {
             return view(s);
         }
         Organization org = orgs.get(orgId);
+        if (isComplimentary(s)) {
+            // Complimentary plans switch at once, but only to plans the same coupon covers (nothing to prorate or charge).
+            boolean covered = coupons.forSubscription(s.getId()).map(c -> c.active() && c.appliesTo(target.code())).orElse(false);
+            if (!covered) throw ApiException.invalidState("Your coupon does not cover this plan; cancel the complimentary plan and subscribe with payment");
+            var reference = catalog.price(target.id(), org.getMarketCode(), org.getBillingCurrency())
+                    .or(() -> catalog.anyActivePrice(target.id(), org.getMarketCode()))
+                    .orElseThrow(() -> ApiException.badRequest("Plan is not on sale yet"));
+            UUID from = s.getPlanId();
+            s.setPlanId(target.id());
+            s.setPriceId(reference.id());
+            s.setPendingPlanId(null);
+            s.setUpdatedAt(clock.instant());
+            recordEvent(s, s.getStatus(), s.getStatus(), from, target.id(), "Plan changed (complimentary)", "user:" + userId, null);
+            audit.user(orgId, userId, "subscription.plan_change", "subscription", s.getId(), Map.of("to", planCode, "org", org.getId().toString()));
+            return view(s);
+        }
         var price = catalog.price(target.id(), org.getMarketCode(), catalog.priceById(s.getPriceId()).currency())
                 .orElseThrow(() -> ApiException.badRequest("Target plan not available in the subscription currency"));
         if (target.tier() > current.tier()) {
@@ -181,7 +246,9 @@ public class SubscriptionService {
     public SubscriptionView cancel(UUID orgId, UUID userId, boolean cancel) {
         Subscription s = subs.findLive(orgId).orElseThrow(() -> ApiException.notFound("Subscription"));
         if (s.getProviderSubscriptionId() == null) {
-            transition(s, SubscriptionStatus.CANCELED, "Canceled before payment", "user:" + userId, null);
+            if (!cancel) throw ApiException.invalidState("Nothing to resume");
+            transition(s, SubscriptionStatus.CANCELED, isComplimentary(s) ? "Complimentary plan canceled" : "Canceled before payment", "user:" + userId, null);
+            audit.user(orgId, userId, "subscription.canceled", "subscription", s.getId(), Map.of());
             return view(s);
         }
         provider.setCancelAtPeriodEnd(s.getProviderSubscriptionId(), cancel);

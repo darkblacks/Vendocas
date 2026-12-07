@@ -180,9 +180,10 @@
     "contactEmail": "E-mail di contatto",
     "financeEmail": "E-mail amministrazione (fatture)",
     "terms": "Accetto i Termini di servizio e le condizioni sul trattamento dei dati.",
-    "taxHelpBR": "CNPJ (formato alfanumerico supportato) o CPF.",
+    "taxHelpBR": "Niente CNPJ? Nessun problema: scegli \"Non ho un CNPJ\" e paga con carta di credito. Se hai CNPJ o CPF, inseriscilo.",
     "taxHelpUS": "EIN, se ne hai uno.",
-    "taxHelpEU": "Partita IVA con prefisso del paese, se registrato ai fini IVA."
+    "taxHelpEU": "Partita IVA con prefisso del paese, se registrato ai fini IVA.",
+    "taxNone": "Non ho un CNPJ (pago con carta)"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -429,7 +430,15 @@
     "pendingDowngrade": "Passa a {plan} a fine periodo",
     "reverseCharge": "Inversione contabile",
     "usage": "Messaggi inclusi",
-    "usageHelp": "Messaggi inclusi nel tuo piano in questo periodo di fatturazione. Oltre la quota si usano crediti extra."
+    "usageHelp": "Messaggi inclusi nel tuo piano in questo periodo di fatturazione. Oltre la quota si usano crediti extra.",
+    "coupon": "Codice sconto",
+    "couponPlaceholder": "Es.: PROMO10",
+    "couponHelp": "Facoltativo. Lo sconto si applica al piano scelto qui sotto.",
+    "couponApplied": "codice {code} (-{percent}%)",
+    "complimentary": "Omaggio",
+    "complimentaryHelp": "Piano sbloccato dal codice {code}: senza addebiti e senza carta.",
+    "complimentaryActive": "Fatto! Il tuo piano è stato sbloccato dal codice.",
+    "complimentaryCancelNote": "Il piano omaggio termina subito. Potrai abbonarti di nuovo in seguito."
   },
   "settings": {
     "title": "Impostazioni",

@@ -82,6 +82,16 @@ public class Catalog {
                 (rs, i) -> price(rs), planId, market, currency, currency).stream().findFirst();
     }
 
+    /**
+     * Any active price of the plan (market price first). Only for complimentary plans, which are never charged: the
+     * price is a reference, so a 100% coupon works before the operator has priced the plan in the merchant's market.
+     */
+    public Optional<PriceRow> anyActivePrice(UUID planId, String market) {
+        return jdbc.query("SELECT " + PRICE_COLS + " FROM prices WHERE plan_id = ? AND active"
+                        + " ORDER BY (market_code = ?) DESC NULLS LAST, (market_code IS NULL) DESC, created_at LIMIT 1",
+                (rs, i) -> price(rs), planId, market).stream().findFirst();
+    }
+
     public PriceRow priceById(UUID priceId) {
         return jdbc.queryForObject("SELECT " + PRICE_COLS + " FROM prices WHERE id = ?", (rs, i) -> price(rs), priceId);
     }

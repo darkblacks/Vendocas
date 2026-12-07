@@ -86,7 +86,8 @@ public final class TaxIdValidator {
     /** Which identifier types are acceptable for a billing country. */
     public static boolean typeAllowedFor(String countryRegion, String type) {
         return switch (countryRegion) {
-            case "BR" -> type.equals("BR_CNPJ") || type.equals("BR_CPF");
+            // Informal businesses (no CNPJ) are the core Brazilian audience: they pay by card, so no document is required.
+            case "BR" -> type.equals("BR_CNPJ") || type.equals("BR_CPF") || type.equals("NONE");
             case "US" -> type.equals("US_EIN") || type.equals("NONE");
             case "EU" -> type.equals("EU_VAT") || type.equals("NONE") || type.equals("OTHER");
             // LATAM, Canada and the United Kingdom: local identifiers (RFC, CUIT, RUT, BN, UK VAT…) are kept as OTHER for now.

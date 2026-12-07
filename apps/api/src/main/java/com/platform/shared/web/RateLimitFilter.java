@@ -30,6 +30,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/v1/auth/")) { limit = 30; bucket = "auth:" + ip; }
         else if (path.startsWith("/api/v1/track")) { limit = 600; bucket = "track:" + ip; }
         else if (path.startsWith("/api/v1/public/")) { limit = 60; bucket = "public:" + ip; }
+        // Coupon codes can be worth a free plan: few attempts per minute so they cannot be guessed.
+        else if (path.equals("/api/v1/billing/coupons/check") || path.equals("/api/v1/billing/subscription")) { limit = 10; bucket = "coupon:" + ip; }
         else if (path.startsWith("/api/v1/")) { limit = 1200; bucket = "api:" + ip; }
         if (bucket != null && !limiter.tryAcquire(bucket, limit, Duration.ofMinutes(1))) {
             res.setStatus(429);

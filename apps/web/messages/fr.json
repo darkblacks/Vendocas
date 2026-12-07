@@ -180,9 +180,10 @@
     "contactEmail": "E-mail de contact",
     "financeEmail": "E-mail comptabilité (factures)",
     "terms": "J'accepte les Conditions d'utilisation et les conditions de traitement des données.",
-    "taxHelpBR": "CNPJ (format alphanumérique accepté) ou CPF.",
+    "taxHelpBR": "Pas de CNPJ ? Aucun problème : choisissez « Je n'ai pas de CNPJ » et payez par carte. Si vous avez un CNPJ ou un CPF, saisissez-le.",
     "taxHelpUS": "EIN, si vous en avez un.",
-    "taxHelpEU": "Numéro de TVA avec le préfixe du pays, si vous êtes assujetti."
+    "taxHelpEU": "Numéro de TVA avec le préfixe du pays, si vous êtes assujetti.",
+    "taxNone": "Je n'ai pas de CNPJ (je paie par carte)"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -429,7 +430,15 @@
     "pendingDowngrade": "Passe à {plan} en fin de période",
     "reverseCharge": "Autoliquidation",
     "usage": "Messages inclus",
-    "usageHelp": "Messages inclus dans votre abonnement pour cette période. Au-delà du quota, des crédits supplémentaires sont utilisés."
+    "usageHelp": "Messages inclus dans votre abonnement pour cette période. Au-delà du quota, des crédits supplémentaires sont utilisés.",
+    "coupon": "Code promo",
+    "couponPlaceholder": "Ex. : PROMO10",
+    "couponHelp": "Facultatif. La remise s'applique à la formule choisie ci-dessous.",
+    "couponApplied": "code {code} (-{percent} %)",
+    "complimentary": "Offert",
+    "complimentaryHelp": "Formule débloquée par le code {code} : sans paiement ni carte.",
+    "complimentaryActive": "C'est fait ! Votre formule a été débloquée par le code.",
+    "complimentaryCancelNote": "La formule offerte prend fin immédiatement. Vous pourrez vous réabonner plus tard."
   },
   "settings": {
     "title": "Paramètres",

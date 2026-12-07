@@ -21,10 +21,13 @@ export default function SetupPage() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const regionName = new Intl.DisplayNames([locale], { type: "region" });
-  const form = useForm<Form>({ defaultValues: { countryCode: "BR", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, contactEmail: me?.email ?? "", taxType: "BR_CNPJ", customerType: "BUSINESS", acceptTerms: false } });
+  const form = useForm<Form>({ defaultValues: { countryCode: "BR", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, contactEmail: me?.email ?? "", taxType: "NONE", customerType: "INDIVIDUAL", acceptTerms: false } });
   const country = form.watch("countryCode");
   const region = country === "BR" ? "BR" : country === "US" ? "US" : "EU";
-  const taxTypes = region === "BR" ? ["BR_CNPJ", "BR_CPF"] : region === "US" ? ["US_EIN", "NONE"] : ["EU_VAT", "NONE"];
+  // Brazil: informal businesses (no CNPJ) are the main audience — they pay by card, so "no document" comes first.
+  const taxTypes = region === "BR" ? ["NONE", "BR_CPF", "BR_CNPJ"] : region === "US" ? ["US_EIN", "NONE"] : ["EU_VAT", "NONE"];
+  const taxType = form.watch("taxType");
+  const noTaxId = (taxTypes.includes(taxType) ? taxType : taxTypes[0]) === "NONE";
 
   const onSubmit = form.handleSubmit(async (v) => {
     setError(null); setFieldErrors({});
@@ -32,7 +35,7 @@ export default function SetupPage() {
       const org = await api<{ id: string }>("/organizations", { tenant: false, body: {
         legalName: v.legalName, tradeName: v.tradeName, countryCode: v.countryCode, locale, timeZone: v.timeZone, contactEmail: v.contactEmail,
         financeEmail: v.financeEmail || null, contactPhone: v.contactPhone || null, addressLine1: v.addressLine1, city: v.city, region: v.region, postalCode: v.postalCode,
-        taxId: { type: taxTypes.includes(v.taxType) ? v.taxType : taxTypes[0], value: v.taxValue || null, customerType: v.customerType, usState: v.usState || null },
+        taxId: { type: taxTypes.includes(v.taxType) ? v.taxType : taxTypes[0], value: noTaxId ? null : v.taxValue || null, customerType: v.customerType, usState: v.usState || null },
         acceptTerms: v.acceptTerms } });
       await reload();
       setOrg(org.id);
@@ -57,9 +60,9 @@ export default function SetupPage() {
           </Field>
           <Field label={t("common.timeZone")} htmlFor="tz"><Input id="tz" required {...form.register("timeZone")} /></Field>
           <Field label={t("setup.taxIdType")} htmlFor="taxType" hint={t(region === "BR" ? "setup.taxHelpBR" : region === "US" ? "setup.taxHelpUS" : "setup.taxHelpEU")}>
-            <Select id="taxType" {...form.register("taxType")}>{taxTypes.map((x) => <option key={x} value={x}>{x.replace("_", " ")}</option>)}</Select>
+            <Select id="taxType" {...form.register("taxType")}>{taxTypes.map((x) => <option key={x} value={x}>{x === "NONE" ? t("setup.taxNone") : x.replace("_", " ")}</option>)}</Select>
           </Field>
-          <Field label={t("setup.taxId")} htmlFor="taxValue" error={fieldErrors["taxId.value"] ? "invalid" : undefined}><Input id="taxValue" {...form.register("taxValue")} /></Field>
+          {!noTaxId && <Field label={t("setup.taxId")} htmlFor="taxValue" error={fieldErrors["taxId.value"] ? "invalid" : undefined}><Input id="taxValue" {...form.register("taxValue")} /></Field>}
           <Field label={t("setup.customerType")} htmlFor="ct">
             <Select id="ct" {...form.register("customerType")}><option value="BUSINESS">{t("setup.business")}</option><option value="INDIVIDUAL">{t("setup.individual")}</option></Select>
           </Field>

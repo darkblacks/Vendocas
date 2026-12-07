@@ -18,13 +18,15 @@ public interface PaymentProvider {
 
     record CheckoutResult(String sessionId, String url) {}
 
-    /** Card (and other automatic methods) subscription via hosted checkout. */
-    CheckoutResult createSubscriptionCheckout(String customerId, String providerPriceId, UUID subscriptionId, String successUrl, String cancelUrl);
+    /** Card (and other automatic methods) subscription via hosted checkout. {@code providerCouponId} (nullable) applies a discount. */
+    CheckoutResult createSubscriptionCheckout(String customerId, String providerPriceId, UUID subscriptionId, String successUrl, String cancelUrl,
+                                              String providerCouponId);
 
     record InvoiceSubscriptionResult(String providerSubscriptionId) {}
 
     /** Business invoicing: the provider emails an invoice that is paid by bank transfer / boleto / ACH / SEPA etc. */
-    InvoiceSubscriptionResult createInvoiceSubscription(String customerId, String providerPriceId, UUID subscriptionId, int daysUntilDue);
+    InvoiceSubscriptionResult createInvoiceSubscription(String customerId, String providerPriceId, UUID subscriptionId, int daysUntilDue,
+                                                        String providerCouponId);
 
     /** Immediate price change. {@code prorate=true} invoices the prorated difference now. */
     void changePrice(String providerSubscriptionId, String providerPriceId, boolean prorate, boolean chargeAutomatically);

@@ -11,7 +11,8 @@ public enum SubscriptionStatus {
     DRAFT, CHECKOUT_PENDING, PAYMENT_PENDING, ACTIVE, PAST_DUE, GRACE_PERIOD, SUSPENDED, CANCELED, EXPIRED;
 
     private static final Map<SubscriptionStatus, Set<SubscriptionStatus>> ALLOWED = Map.ofEntries(
-            entry(DRAFT, EnumSet.of(CHECKOUT_PENDING, PAYMENT_PENDING, CANCELED)),
+            // DRAFT → ACTIVE only for complimentary plans (100% coupon): nothing to pay, so no checkout step.
+            entry(DRAFT, EnumSet.of(CHECKOUT_PENDING, PAYMENT_PENDING, ACTIVE, CANCELED)),
             entry(CHECKOUT_PENDING, EnumSet.of(ACTIVE, PAYMENT_PENDING, EXPIRED, CANCELED)),
             entry(PAYMENT_PENDING, EnumSet.of(ACTIVE, PAST_DUE, EXPIRED, CANCELED)),
             entry(ACTIVE, EnumSet.of(ACTIVE, PAST_DUE, CANCELED)),
