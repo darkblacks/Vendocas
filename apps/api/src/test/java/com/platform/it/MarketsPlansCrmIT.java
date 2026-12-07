@@ -290,6 +290,7 @@ class MarketsPlansCrmIT extends IntegrationTest {
         fx.activeSubscription(alertOnly.orgId(), "ALERTA");
         String sale = """
                 {"customer":{"name":"Ana Ribeiro","phone":"(21) 99876-1234"},"paymentMethod":"PIX","salesChannel":"STORE","alertConsents":["WHATSAPP"],
+                 "alertPurposes":["TRANSACTIONAL","SERVICE_REMINDER","MARKETING","REACTIVATION"],
                  "items":[%s{"description":"Meia de lã","quantity":2,"unitAmountMinor":3900}]}""";
         // Alert plan: items/products need the catalogue (R$ 29,90)…
         mvc.perform(post("/api/v1/sales").header("Authorization", "Bearer " + alertOnly.token()).header("X-Organization-Id", alertOnly.orgId().toString())
@@ -316,6 +317,7 @@ class MarketsPlansCrmIT extends IntegrationTest {
         UUID contact = jdbc.queryForObject("SELECT id FROM contacts WHERE organization_id = ? AND phone_e164 = '+5521998761234'", UUID.class, t.orgId());
         assertThat(stage(contact)).isEqualTo("FIRST_SALE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM order_items i JOIN orders o ON o.id = i.order_id WHERE o.contact_id = ?", Integer.class, contact)).isEqualTo(2);
+        // the customer agreed, at the counter, to the four purposes on WhatsApp (explicit channel + purposes)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM contact_consents WHERE contact_id = ? AND channel = 'WHATSAPP' AND status = 'GRANTED'", Integer.class, contact))
                 .isEqualTo(4);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM contact_events WHERE contact_id = ? AND type = 'PURCHASE_COMPLETED'", Integer.class, contact)).isEqualTo(1);

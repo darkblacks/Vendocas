@@ -61,8 +61,8 @@ falham** (6 falhas + 1 erro); com a correção, todos passam.
 | Indicadores somando moedas | `sum(amount_minor)` + `max(currency)` | resumo de vendas, ticket, canal/pagamento e valor do estoque por moeda (`byCurrency`, `multiCurrency`); leitura simples mantida com uma moeda; canceladas contadas à parte | `summariesKeepEachCurrencyApart` (BRL 100 + USD 100 + 1 cancelada) |
 | Catálogo e histórico limitados a 1.000 | busca local sobre os primeiros 1.000; histórico truncado | busca no servidor (nome/SKU/código, paginada, `%`/`_` literais), `GET /products/lookup?code=` para o leitor (404 ≠ falha), histórico com paginação por cursor (`occurredAt`,`id`) estável mesmo com empates | `theCounterReachesTheWholeCatalogueAndTheHistoryEveryPage` (1.001 produtos; 1.001 vendas com horários repetidos, sem repetição entre páginas, a mais antiga abre) + E2E (resposta atrasada não substitui a atual; código inexistente ≠ falha de consulta) |
 
-Execução (servidor de homologação, 2026-12-07): `mvn verify` — todos os testes da API passando (Java 25, Postgres 17 via
-Testcontainers); Vitest (4 arquivos) e `tsc` do web e do cliente tipado; Playwright 1.65.1 contra API + `next start` reais
+Execução (servidor de homologação, 2026-12-07): `mvn verify` — 20 unitários + 74 de integração, todos passando (Java 25, Postgres 17 via
+Testcontainers; `MarketsPlansCrmIT` passou a declarar as finalidades do consentimento); Vitest (4 arquivos) e `tsc` do web e do cliente tipado; Playwright 1.65.1 contra API + `next start` reais
 (3/3): **venda identificada lida pelo código de barras, cliente seguinte sem autorização e venda anônima**, com efeito no
 histórico, no estoque e no CRM. Contrato `packages/contracts/openapi.json` e `@vendocas/api-client` regenerados da API.
 
