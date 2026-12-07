@@ -52,12 +52,13 @@ export function linearize(steps: Step[]): Step[] {
   });
 }
 
-export function defaultDefinition(): Definition {
+/** Starter flow; {@code text} carries the message in the merchant's language (variables stay as {{…}}). */
+export function defaultDefinition(text = { subject: "We miss you, {{contact.first_name}}", body: "It has been a while! Come back to {{business.name}} this week." }): Definition {
   return {
     trigger: { type: "CONTACT_INACTIVE", period: { amount: 3, unit: "CALENDAR_MONTHS" }, basis: "LAST_PURCHASE" },
     steps: [
       { id: "check", type: "CONDITION", conditions: [{ type: "CONSENT", channel: "EMAIL", purpose: "REACTIVATION" }], match: "ALL", onTrue: "send", onFalse: "end" },
-      { id: "send", type: "SEND", channel: "EMAIL", purpose: "REACTIVATION", subject: "We miss you, {{contact.first_name}}", body: "It has been a while! Come back to {{business.name}} this week." },
+      { id: "send", type: "SEND", channel: "EMAIL", purpose: "REACTIVATION", subject: text.subject, body: text.body },
     ],
     settings: { exitOn: ["PURCHASE_COMPLETED"], lateToleranceHours: 24 },
   };

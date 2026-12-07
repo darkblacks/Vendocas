@@ -103,7 +103,7 @@ export default function ImportPage() {
       <Card>
         <CardTitle>{t("contacts.importsHistory")}</CardTitle>
         <div className="mt-3">
-          <Table head={["File", t("common.status"), "Rows", "Created", "Updated", "Errors", t("common.date"), ""]}>
+          <Table head={[t("ui.file"), t("common.status"), t("ui.rows"), t("ui.created"), t("ui.updated"), t("ui.errors"), t("common.date"), ""]}>
             {history.data?.map((r) => (
               <tr key={r.id}><Td>{r.fileName}</Td><Td><StatusBadge status={r.status} /></Td><Td>{r.totalRows}</Td><Td>{r.createdRows}</Td><Td>{r.updatedRows}</Td><Td>{r.errorRows}</Td>
                 <Td className="text-xs">{dateTime(r.createdAt, locale)}</Td>

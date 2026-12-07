@@ -10,6 +10,7 @@ interface Summary { id: string; name: string; status: string; triggerType?: stri
 
 export default function AutomationsPage() {
   const t = useTranslations("automations");
+  const tu = useTranslations("ui");
   const locale = useLocale();
   const q = useQuery({ queryKey: ["automations"], queryFn: () => api<Summary[]>("/automations") });
   return (
@@ -18,7 +19,7 @@ export default function AutomationsPage() {
       {q.isLoading && <Spinner />}
       {q.data?.length === 0 && <EmptyState title={t("new")} description={t("subtitle")} action={<Button asChild><Link href="/app/automations/new">{t("new")}</Link></Button>} />}
       {!!q.data?.length && (
-        <Table head={["Name", "Trigger", "Status", "Version", t("running"), t("completed"), t("skipped"), "Updated"]}>
+        <Table head={[tu("name"), tu("trigger"), tu("status"), tu("version"), t("running"), t("completed"), t("skipped"), tu("updated")]}>
           {q.data.map((a) => (
             <tr key={a.id}><Td><Link href={`/app/automations/${a.id}`} className="font-medium text-primary">{a.name}</Link></Td>
               <Td className="text-xs">{a.triggerType ? t(`triggers.${a.triggerType}`) : "—"}</Td><Td><StatusBadge status={a.status} /></Td><Td>{a.activeVersion ?? "—"}</Td>

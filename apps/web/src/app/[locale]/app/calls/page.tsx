@@ -12,6 +12,7 @@ interface TaskRow { id: string; contactName?: string; phone?: string; sourceType
 
 export default function CallsPage() {
   const t = useTranslations("calls");
+  const tu = useTranslations("ui");
   const locale = useLocale();
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: () => api<NumberRow[]>("/calls/numbers") });
   const missed = useQuery({ queryKey: ["calls", true], queryFn: () => api<CallRow[]>("/calls?missedOnly=true") });
@@ -23,7 +24,7 @@ export default function CallsPage() {
       <Tabs defaultValue="tasks">
         <TabsList><TabsTrigger value="tasks">{t("tasks")}</TabsTrigger><TabsTrigger value="missed">{t("missed")}</TabsTrigger><TabsTrigger value="all">{t("title")}</TabsTrigger><TabsTrigger value="numbers">{t("numbers")}</TabsTrigger></TabsList>
         <TabsContent value="tasks">
-          <Table head={["Customer", "Phone", "Source", "Due", "Notes", ""]}>
+          <Table head={[tu("customer"), tu("phone"), tu("source"), tu("due"), tu("notes"), ""]}>
             {tasks.data?.map((x) => (
               <tr key={x.id}><Td>{x.contactName ?? "—"}</Td><Td className="tabular-nums">{x.phone && <a className="text-primary" href={`tel:${x.phone}`}>{x.phone}</a>}</Td><Td>{x.sourceType}</Td>
                 <Td className="text-xs">{dateTime(x.dueAt, locale)}</Td><Td className="text-xs">{x.notes}</Td>
@@ -34,7 +35,7 @@ export default function CallsPage() {
         <TabsContent value="missed"><CallTable rows={missed.data} /></TabsContent>
         <TabsContent value="all"><CallTable rows={all.data} /></TabsContent>
         <TabsContent value="numbers">
-          {numbers.data?.length === 0 && <Alert tone="info" title="Get a number in Channels → SMS / Voice to detect missed calls." />}
+          {numbers.data?.length === 0 && <Alert tone="info" title={tu("noNumbers")} />}
           <div className="grid gap-4 md:grid-cols-2">{numbers.data?.map((n) => <NumberCard key={n.id} n={n} onSaved={() => numbers.refetch()} />)}</div>
         </TabsContent>
       </Tabs>
@@ -43,8 +44,8 @@ export default function CallsPage() {
 
   function CallTable({ rows }: { rows?: CallRow[] }) {
     return (
-      <Table head={["When", "From", "To", "Status", "Duration", "Customer"]}>
-        {rows?.map((c) => <tr key={c.id}><Td className="text-xs">{dateTime(c.createdAt, locale)}</Td><Td>{c.from}</Td><Td>{c.to}</Td><Td><StatusBadge status={c.status} />{c.test && " (test)"}</Td><Td>{c.durationSeconds ?? "—"}</Td><Td>{c.contactName ?? "—"}</Td></tr>)}
+      <Table head={[tu("when"), tu("from"), tu("to"), tu("status"), tu("duration"), tu("customer")]}>
+        {rows?.map((c) => <tr key={c.id}><Td className="text-xs">{dateTime(c.createdAt, locale)}</Td><Td>{c.from}</Td><Td>{c.to}</Td><Td><StatusBadge status={c.status} />{c.test && ` ${tu("testSuffix")}`}</Td><Td>{c.durationSeconds ?? "—"}</Td><Td>{c.contactName ?? "—"}</Td></tr>)}
       </Table>
     );
   }

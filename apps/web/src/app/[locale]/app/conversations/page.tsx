@@ -11,6 +11,7 @@ interface Msg { id: string; direction: string; channel: string; status: string; 
 
 export default function ConversationsPage() {
   const t = useTranslations("conversations");
+  const ts = useTranslations("status");
   const locale = useLocale();
   const [status, setStatus] = useState("OPEN");
   const [sel, setSel] = useState<Conv | null>(null);
@@ -20,7 +21,7 @@ export default function ConversationsPage() {
   const msgs = useQuery({ queryKey: ["conv", sel?.id], enabled: !!sel, queryFn: () => api<Msg[]>(`/conversations/${sel!.id}/messages`), refetchInterval: 10000 });
   return (
     <div>
-      <PageHeader title={t("title")} actions={<Select className="w-40" aria-label="status" value={status} onChange={(e) => setStatus(e.target.value)}><option>OPEN</option><option>PENDING</option><option>CLOSED</option></Select>} />
+      <PageHeader title={t("title")} actions={<Select className="w-40" aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>{["OPEN", "PENDING", "CLOSED"].map((x) => <option key={x} value={x}>{ts(x)}</option>)}</Select>} />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="p-0">
           <ul className="divide-y divide-border">

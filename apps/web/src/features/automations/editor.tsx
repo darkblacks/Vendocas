@@ -23,6 +23,8 @@ interface Estimate { audience: number; channels: { stepId: string; channel: stri
 export function AutomationEditor({ id }: { id?: string }) {
   const t = useTranslations("automations");
   const tc = useTranslations("common");
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
   const locale = useLocale();
   const router = useRouter();
   const qc = useQueryClient();
@@ -30,7 +32,8 @@ export function AutomationEditor({ id }: { id?: string }) {
   const detail = useQuery({ queryKey: ["automation", id], enabled: !!id, queryFn: () => api<Detail>(`/automations/${id}`) });
   const [name, setName] = useState("Reactivation — 3 months");
   const [mode, setMode] = useState<"SIMPLE" | "ADVANCED">("SIMPLE");
-  const [def, setDef] = useState<Definition>(defaultDefinition());
+  const [def, setDef] = useState<Definition>(() => defaultDefinition({
+    subject: tu("starterSubject", { name: "{{contact.first_name}}" }), body: tu("starterBody", { business: "{{business.name}}" }) }));
   const [msg, setMsg] = useState<{ tone: "success" | "danger" | "warning"; text: string; list?: string[] } | null>(null);
   const [sim, setSim] = useState<SimStep[] | null>(null);
   const [est, setEst] = useState<Estimate | null>(null);
@@ -99,25 +102,25 @@ export function AutomationEditor({ id }: { id?: string }) {
           <Select id="atrig" value={trig.type} onChange={(e) => setTrig({ type: e.target.value })}>{TRIGGERS.map((x) => <option key={x} value={x}>{t(`triggers.${x}`)}</option>)}</Select>
         </Field>
         {trig.type === "CONTACT_INACTIVE" && (<>
-          <Field label="Period" htmlFor="per"><div className="grid grid-cols-2 gap-2">
+          <Field label={tu("period")} htmlFor="per"><div className="grid grid-cols-2 gap-2">
             <Input id="per" type="number" min={1} value={trig.period?.amount ?? 3} onChange={(e) => setTrig({ period: { amount: Number(e.target.value), unit: trig.period?.unit ?? "CALENDAR_MONTHS" } })} />
-            <Select aria-label="unit" value={trig.period?.unit ?? "CALENDAR_MONTHS"} onChange={(e) => setTrig({ period: { amount: trig.period?.amount ?? 3, unit: e.target.value as never } })}>{UNITS.map((u) => <option key={u} value={u}>{t(`units.${u}`)}</option>)}</Select>
+            <Select aria-label={tu("period")} value={trig.period?.unit ?? "CALENDAR_MONTHS"} onChange={(e) => setTrig({ period: { amount: trig.period?.amount ?? 3, unit: e.target.value as never } })}>{UNITS.map((u) => <option key={u} value={u}>{t(`units.${u}`)}</option>)}</Select>
           </div></Field>
-          <Field label="Since" htmlFor="basis"><Select id="basis" value={trig.basis ?? "LAST_PURCHASE"} onChange={(e) => setTrig({ basis: e.target.value })}>
-            <option value="LAST_PURCHASE">last purchase</option><option value="LAST_INTERACTION">last interaction</option><option value="LAST_VISIT">last visit</option></Select></Field>
+          <Field label={tu("since")} htmlFor="basis"><Select id="basis" value={trig.basis ?? "LAST_PURCHASE"} onChange={(e) => setTrig({ basis: e.target.value })}>
+            {["LAST_PURCHASE", "LAST_INTERACTION", "LAST_VISIT"].map((b) => <option key={b} value={b}>{te(`basis.${b}` as never)}</option>)}</Select></Field>
         </>)}
-        {trig.type === "APPOINTMENT_UPCOMING" && <Field label="Minutes before" htmlFor="lead"><Input id="lead" type="number" min={15} value={trig.leadMinutes ?? 1440} onChange={(e) => setTrig({ leadMinutes: Number(e.target.value) })} /></Field>}
-        {trig.type === "EXTERNAL_EVENT" && <Field label="Event name" htmlFor="evt"><Input id="evt" value={trig.eventType ?? ""} onChange={(e) => setTrig({ eventType: e.target.value })} /></Field>}
-        {trig.type === "DATE_FIELD" && <Field label="Custom field key" htmlFor="df"><Input id="df" value={trig.dateField ?? ""} onChange={(e) => setTrig({ dateField: e.target.value })} /></Field>}
+        {trig.type === "APPOINTMENT_UPCOMING" && <Field label={tu("minutesBefore")} htmlFor="lead"><Input id="lead" type="number" min={15} value={trig.leadMinutes ?? 1440} onChange={(e) => setTrig({ leadMinutes: Number(e.target.value) })} /></Field>}
+        {trig.type === "EXTERNAL_EVENT" && <Field label={tu("eventName")} htmlFor="evt"><Input id="evt" value={trig.eventType ?? ""} onChange={(e) => setTrig({ eventType: e.target.value })} /></Field>}
+        {trig.type === "DATE_FIELD" && <Field label={tu("customFieldKey")} htmlFor="df"><Input id="df" value={trig.dateField ?? ""} onChange={(e) => setTrig({ dateField: e.target.value })} /></Field>}
         {trig.type === "RECURRING" && (
-          <Field label="Schedule" htmlFor="rec"><div className="grid grid-cols-2 gap-2">
-            <Select id="rec" value={trig.schedule?.recurrence ?? "DAILY"} onChange={(e) => setTrig({ schedule: { time: trig.schedule?.time ?? "09:00", ...trig.schedule, recurrence: e.target.value } })}><option>DAILY</option><option>WEEKLY</option><option>MONTHLY</option></Select>
-            <Input type="time" aria-label="time" value={trig.schedule?.time ?? "09:00"} onChange={(e) => setTrig({ schedule: { recurrence: trig.schedule?.recurrence ?? "DAILY", ...trig.schedule, time: e.target.value } })} />
-            {trig.schedule?.recurrence === "WEEKLY" && <Input aria-label="weekdays 1-7" placeholder="1,3,5" value={(trig.schedule.daysOfWeek ?? []).join(",")} onChange={(e) => setTrig({ schedule: { ...trig.schedule!, daysOfWeek: e.target.value.split(",").map(Number).filter((n) => n >= 1 && n <= 7) } })} />}
-            {trig.schedule?.recurrence === "MONTHLY" && <Input type="number" min={1} max={31} aria-label="day of month" value={trig.schedule.dayOfMonth ?? 1} onChange={(e) => setTrig({ schedule: { ...trig.schedule!, dayOfMonth: Number(e.target.value) } })} />}
+          <Field label={tu("schedule")} htmlFor="rec"><div className="grid grid-cols-2 gap-2">
+            <Select id="rec" value={trig.schedule?.recurrence ?? "DAILY"} onChange={(e) => setTrig({ schedule: { time: trig.schedule?.time ?? "09:00", ...trig.schedule, recurrence: e.target.value } })}>{["DAILY", "WEEKLY", "MONTHLY"].map((r) => <option key={r} value={r}>{te(`recurrence.${r}` as never)}</option>)}</Select>
+            <Input type="time" aria-label={tu("time")} value={trig.schedule?.time ?? "09:00"} onChange={(e) => setTrig({ schedule: { recurrence: trig.schedule?.recurrence ?? "DAILY", ...trig.schedule, time: e.target.value } })} />
+            {trig.schedule?.recurrence === "WEEKLY" && <Input aria-label={tu("weekdays")} placeholder="1,3,5" value={(trig.schedule.daysOfWeek ?? []).join(",")} onChange={(e) => setTrig({ schedule: { ...trig.schedule!, daysOfWeek: e.target.value.split(",").map(Number).filter((n) => n >= 1 && n <= 7) } })} />}
+            {trig.schedule?.recurrence === "MONTHLY" && <Input type="number" min={1} max={31} aria-label={tu("dayOfMonth")} value={trig.schedule.dayOfMonth ?? 1} onChange={(e) => setTrig({ schedule: { ...trig.schedule!, dayOfMonth: Number(e.target.value) } })} />}
           </div></Field>
         )}
-        <Field label="Audience tags (optional)" htmlFor="aud"><Input id="aud" placeholder="vip, newsletter" value={(trig.audience?.tagsAny ?? []).join(", ")}
+        <Field label={tu("audienceTagsOptional")} htmlFor="aud"><Input id="aud" placeholder="vip, newsletter" value={(trig.audience?.tagsAny ?? []).join(", ")}
           onChange={(e) => setTrig({ audience: { ...trig.audience, tagsAny: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) } })} /></Field>
       </Card>
 
@@ -169,8 +172,8 @@ export function AutomationEditor({ id }: { id?: string }) {
         )}
         {est && (
           <div className="mt-4 text-sm">
-            <p>Audience now: <strong>{est.audience}</strong></p>
-            <ul className="mt-2 list-disc pl-5">{est.channels.map((c) => <li key={c.stepId}>{c.channel}: {c.reachable} reachable · {c.priced ? money(c.totalCostMinor, c.currency, locale) : "usage rate not configured — cannot send"}</li>)}</ul>
+            <p>{tu("audienceNow")}: <strong>{est.audience}</strong></p>
+            <ul className="mt-2 list-disc pl-5">{est.channels.map((c) => <li key={c.stepId}>{te.has(`channel.${c.channel}`) ? te(`channel.${c.channel}`) : c.channel}: {c.reachable} {tu("reachable")} · {c.priced ? money(c.totalCostMinor, c.currency, locale) : tu("usageRateMissing")}</li>)}</ul>
             <p className="mt-2 text-xs text-muted-foreground">{est.note}</p>
           </div>
         )}
@@ -202,6 +205,7 @@ function TestRun({ id }: { id: string }) {
 
 function Executions({ id }: { id: string }) {
   const t = useTranslations("automations");
+  const tu = useTranslations("ui");
   const locale = useLocale();
   const [open, setOpen] = useState<string | null>(null);
   const instances = useQuery({ queryKey: ["instances", id], queryFn: () => api<{ id: string; contactName?: string; state: string; currentStepId?: string; nextRunAt?: string; result?: string; blockedReason?: string; versionNo: number; startedAt: string }[]>(`/automations/${id}/instances`), refetchInterval: 15000 });
@@ -210,7 +214,7 @@ function Executions({ id }: { id: string }) {
     <Card>
       <CardTitle>{t("instances")}</CardTitle>
       <div className="mt-3">
-        <Table head={["Customer", "State", "Step", "Next run", "Result", "v", ""]}>
+        <Table head={[tu("customer"), tu("state"), tu("step"), tu("nextRun"), tu("result"), "v", ""]}>
           {instances.data?.map((i) => (
             <tr key={i.id}><Td>{i.contactName ?? "—"}</Td><Td><StatusBadge status={i.state} /></Td><Td className="font-mono text-xs">{i.currentStepId}</Td>
               <Td className="text-xs">{dateTime(i.nextRunAt, locale)}</Td><Td className="text-xs">{i.blockedReason ?? i.result}</Td><Td>{i.versionNo}</Td>

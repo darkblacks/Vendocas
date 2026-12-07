@@ -13,6 +13,7 @@ interface ChannelView { channel: string; includedInPlan: boolean; status: string
 
 export default function ChannelsPage() {
   const t = useTranslations("channels");
+  const tu = useTranslations("ui");
   const q = useQuery({ queryKey: ["channels"], queryFn: () => api<ChannelView[]>("/channels") });
   const byKey = Object.fromEntries((q.data ?? []).map((c) => [c.channel, c]));
   return (
@@ -22,7 +23,7 @@ export default function ChannelsPage() {
         {byKey.EMAIL && <ChannelCard c={byKey.EMAIL}><EmailSetup c={byKey.EMAIL} onChange={() => q.refetch()} /></ChannelCard>}
         {byKey.WHATSAPP && <ChannelCard c={byKey.WHATSAPP}><WhatsAppSetup onChange={() => q.refetch()} /></ChannelCard>}
         {byKey.SMS && <ChannelCard c={byKey.SMS}><SmsSetup c={byKey.SMS} onChange={() => q.refetch()} /></ChannelCard>}
-        {byKey.VOICE && <ChannelCard c={byKey.VOICE}><p className="text-sm text-muted-foreground">Missed-call detection uses your SMS/Voice number (see Calls). Monitoring starts after a real test call.</p></ChannelCard>}
+        {byKey.VOICE && <ChannelCard c={byKey.VOICE}><p className="text-sm text-muted-foreground">{tu("voiceHelp")}</p></ChannelCard>}
       </div>
       <Templates />
     </div>
@@ -31,17 +32,19 @@ export default function ChannelsPage() {
 
 function ChannelCard({ c, children }: { c: ChannelView; children: React.ReactNode }) {
   const t = useTranslations("channels");
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
   const canManage = useCan("manage");
   return (
     <Card>
-      <div className="flex items-center justify-between"><CardTitle>{c.channel}</CardTitle><StatusBadge status={c.status} /></div>
+      <div className="flex items-center justify-between"><CardTitle>{te.has(`channel.${c.channel}`) ? te(`channel.${c.channel}`) : c.channel}</CardTitle><StatusBadge status={c.status} /></div>
       {!c.includedInPlan && <div className="mt-2"><Badge tone="warning">{t("notInPlan")}</Badge></div>}
       {c.statusReason && <p className="mt-2 text-sm"><span className="text-muted-foreground">{t("reason")}:</span> {c.statusReason}</p>}
       {c.actionRequired && <p className="mt-1 text-sm"><span className="text-muted-foreground">{t("actionRequired")}:</span> {c.actionRequired}</p>}
       {c.senders.map((s) => (
         <div key={s.id} className="mt-3 rounded-md border border-border p-2 text-sm">
           <div className="flex flex-wrap items-center gap-2"><Badge>{s.kind}</Badge><span className="font-mono">{s.value}</span><StatusBadge status={s.status} />
-            {s.qualityRating && <Badge tone={s.qualityRating === "GREEN" ? "success" : "warning"}>quality {s.qualityRating}</Badge>}{s.messagingLimit && <Badge>{s.messagingLimit}</Badge>}</div>
+            {s.qualityRating && <Badge tone={s.qualityRating === "GREEN" ? "success" : "warning"}>{tu("quality")} {s.qualityRating}</Badge>}{s.messagingLimit && <Badge>{s.messagingLimit}</Badge>}</div>
           {s.verificationData?.dnsRecords && (
             <div className="mt-2"><p className="text-xs font-medium">{t("dnsRecords")}</p>
               <ul className="mt-1 space-y-1 font-mono text-xs">{s.verificationData.dnsRecords.map((r) => <li key={r.name} className="break-all">{r.type} {r.name} → {r.value}{r.note ? ` (${r.note})` : ""}</li>)}</ul></div>
@@ -85,6 +88,7 @@ declare global {
 
 function WhatsAppSetup({ onChange }: { onChange: () => void }) {
   const t = useTranslations("channels");
+  const tu = useTranslations("ui");
   const cfg = useQuery({ queryKey: ["wa-cfg"], queryFn: () => api<{ configured: boolean; appId?: string; configId?: string; graphVersion?: string }>("/channels/whatsapp/signup-config") });
   const session = useRef<{ wabaId?: string; phoneNumberId?: string; coexistence: boolean }>({ coexistence: false });
   const [error, setError] = useState<string | null>(null);
@@ -103,14 +107,14 @@ function WhatsAppSetup({ onChange }: { onChange: () => void }) {
     return () => window.removeEventListener("message", onMsg);
   }, []);
   if (!cfg.data) return null;
-  if (!cfg.data.configured) return <Alert tone="info" title="WhatsApp Embedded Signup is not configured on this platform yet (Meta app id / configuration id)." />;
+  if (!cfg.data.configured) return <Alert tone="info" title={tu("waNotConfigured")} />;
   const launch = () => {
     setError(null);
     const start = () => {
       window.FB!.init({ appId: cfg.data!.appId, autoLogAppEvents: true, xfbml: false, version: cfg.data!.graphVersion });
       window.FB!.login(async (r) => {
         const code = r.authResponse?.code;
-        if (!code) { setError("Signup was not completed"); return; }
+        if (!code) { setError(tu("waNotCompleted")); return; }
         setBusy(true);
         try { await api("/channels/whatsapp/embedded-signup", { body: { code, ...session.current } }); onChange(); }
         catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
@@ -135,7 +139,8 @@ function WhatsAppSetup({ onChange }: { onChange: () => void }) {
 
 function SmsSetup({ c, onChange }: { c: ChannelView; onChange: () => void }) {
   const t = useTranslations("channels");
-  const [country, setCountry] = useState("US");
+  const tu = useTranslations("ui");
+  const [country, setCountry] = useState(useLocale().startsWith("pt") ? "BR" : "US");
   const [area, setArea] = useState("");
   const [numbers, setNumbers] = useState<{ phoneNumber: string; locality?: string; capabilities: string[] }[]>([]);
   const [svc, setSvc] = useState("");
@@ -143,7 +148,7 @@ function SmsSetup({ c, onChange }: { c: ChannelView; onChange: () => void }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Country" htmlFor="sc"><Input id="sc" className="w-20" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} /></Field>
+        <Field label={tu("country")} htmlFor="sc"><Input id="sc" className="w-20" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} /></Field>
         <Field label={t("areaCode")} htmlFor="sa"><Input id="sa" className="w-28" value={area} onChange={(e) => setArea(e.target.value)} /></Field>
         <Button size="sm" onClick={async () => { setError(null); try { setNumbers(await api(`/channels/sms/available-numbers?country=${country}&areaCode=${area}`)); } catch (e) { setError(errorMessage(e)); } }}>{t("smsSearch")}</Button>
       </div>
@@ -168,6 +173,9 @@ function SmsSetup({ c, onChange }: { c: ChannelView; onChange: () => void }) {
 function Templates() {
   const uiLocale = useLocale();
   const t = useTranslations("channels");
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
+  const ta = useTranslations("automations");
   const q = useQuery({ queryKey: ["templates-all"], queryFn: () => api<{ id: string; channel: string; name: string; locale: string; purpose: string; waCategory?: string; status: string; rejectionReason?: string }[]>("/templates") });
   const [f, setF] = useState({ channel: "EMAIL", name: "", locale: (languageOf(uiLocale) ?? "en") as string, purpose: "MARKETING", waCategory: "MARKETING", subject: "", body: "" });
   const [error, setError] = useState<string | null>(null);
@@ -175,22 +183,22 @@ function Templates() {
     <Card>
       <CardTitle>{t("templates")}</CardTitle>
       <div className="mt-3">
-        <Table head={["Name", "Channel", "Locale", "Purpose", "Status", ""]}>
+        <Table head={[tu("name"), tu("channel"), tu("language"), tu("purpose"), tu("status"), ""]}>
           {q.data?.map((x) => (
-            <tr key={x.id}><Td>{x.name}</Td><Td>{x.channel}</Td><Td>{x.locale}</Td><Td>{x.purpose}{x.waCategory ? ` · ${x.waCategory}` : ""}</Td>
+            <tr key={x.id}><Td>{x.name}</Td><Td>{te(`channel.${x.channel}` as never)}</Td><Td>{LANGUAGE_NAMES[x.locale as never] ?? x.locale}</Td><Td>{ta.has(`purposes.${x.purpose}`) ? ta(`purposes.${x.purpose}`) : x.purpose}{x.waCategory ? ` · ${te.has(`waCategory.${x.waCategory}`) ? te(`waCategory.${x.waCategory}`) : x.waCategory}` : ""}</Td>
               <Td><StatusBadge status={x.status} />{x.rejectionReason && <p className="text-xs text-danger">{x.rejectionReason}</p>}</Td>
               <Td>{x.channel === "WHATSAPP" && ["DRAFT", "REJECTED"].includes(x.status) && <Button size="sm" onClick={async () => { try { await api(`/templates/${x.id}/submit`, { method: "POST" }); await q.refetch(); } catch (e) { setError(errorMessage(e)); } }}>{t("submit")}</Button>}</Td></tr>
           ))}
         </Table>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        <Select aria-label="channel" value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value })}><option>EMAIL</option><option>WHATSAPP</option><option>SMS</option></Select>
-        <Input aria-label="name" placeholder="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <Select aria-label="locale" value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}>{LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGE_NAMES[l]}</option>)}</Select>
-        <Select aria-label="purpose" value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })}>{["TRANSACTIONAL", "SERVICE_REMINDER", "CUSTOMER_CARE", "MARKETING", "REACTIVATION"].map((p) => <option key={p}>{p}</option>)}</Select>
-        {f.channel === "WHATSAPP" && <Select aria-label={t("category")} value={f.waCategory} onChange={(e) => setF({ ...f, waCategory: e.target.value })}><option>MARKETING</option><option>UTILITY</option></Select>}
-        {f.channel === "EMAIL" && <Input aria-label="subject" placeholder="subject" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />}
-        <div className="sm:col-span-3"><Textarea aria-label="body" placeholder="Hi {{contact.first_name}}…" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
+        <Select aria-label={tu("channel")} value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value })}>{["EMAIL", "WHATSAPP", "SMS"].map((c) => <option key={c} value={c}>{te(`channel.${c}` as never)}</option>)}</Select>
+        <Input aria-label={tu("name")} placeholder={tu("templateName")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <Select aria-label={tu("language")} value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}>{LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGE_NAMES[l]}</option>)}</Select>
+        <Select aria-label={tu("purpose")} value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })}>{["TRANSACTIONAL", "SERVICE_REMINDER", "CUSTOMER_CARE", "MARKETING", "REACTIVATION"].map((p) => <option key={p} value={p}>{ta.has(`purposes.${p}`) ? ta(`purposes.${p}`) : p}</option>)}</Select>
+        {f.channel === "WHATSAPP" && <Select aria-label={t("category")} value={f.waCategory} onChange={(e) => setF({ ...f, waCategory: e.target.value })}><option value="MARKETING">{te("waCategory.MARKETING")}</option><option value="UTILITY">{te("waCategory.UTILITY")}</option></Select>}
+        {f.channel === "EMAIL" && <Input aria-label={tu("subject")} placeholder={tu("subject")} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} />}
+        <div className="sm:col-span-3"><Textarea aria-label={tu("message")} placeholder={tu("bodyPlaceholder", { v: "{{contact.first_name}}" })} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
       </div>
       {error && <Alert tone="danger" title={error} />}
       <Button className="mt-2" size="sm" onClick={async () => { setError(null); try {

@@ -9,6 +9,9 @@ import { CONDITIONS, UNITS, type Condition, type Step } from "./model";
 export function StepEditor({ step, onChange }: { step: Step; onChange: (s: Step) => void }) {
   const t = useTranslations("automations");
   const tc = useTranslations("common");
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
+  const ts = useTranslations("status");
   const templates = useQuery({
     queryKey: ["templates", step.channel], enabled: step.type === "SEND",
     queryFn: () => api<{ id: string; name: string; status: string; locale: string }[]>(`/templates?channel=${step.channel}`),
@@ -27,9 +30,9 @@ export function StepEditor({ step, onChange }: { step: Step; onChange: (s: Step)
     case "WAIT_UNTIL":
       return (
         <div className="grid grid-cols-3 gap-2 text-sm">
-          <Input type="time" aria-label="time" value={step.time ?? "10:00"} onChange={(e) => set({ time: e.target.value })} />
-          <Select aria-label="zone" value={step.zone ?? "CONTACT"} onChange={(e) => set({ zone: e.target.value })}><option value="CONTACT">Customer time zone</option><option value="ORGANIZATION">Business time zone</option></Select>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={!!step.businessDaysOnly} onChange={(e) => set({ businessDaysOnly: e.target.checked })} />Mon–Fri</label>
+          <Input type="time" aria-label={tu("time")} value={step.time ?? "10:00"} onChange={(e) => set({ time: e.target.value })} />
+          <Select aria-label={tu("timeZone")} value={step.zone ?? "CONTACT"} onChange={(e) => set({ zone: e.target.value })}><option value="CONTACT">{tu("customerZone")}</option><option value="ORGANIZATION">{tu("businessZone")}</option></Select>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={!!step.businessDaysOnly} onChange={(e) => set({ businessDaysOnly: e.target.checked })} />{tu("monFri")}</label>
         </div>
       );
     case "CONDITION":
@@ -40,8 +43,8 @@ export function StepEditor({ step, onChange }: { step: Step; onChange: (s: Step)
               onRemove={() => set({ conditions: step.conditions!.filter((_, j) => j !== i) })} />
           ))}
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => set({ conditions: [...(step.conditions ?? []), { type: "NO_PURCHASE_SINCE_TRIGGER" }] })}>+ condition</Button>
-            <Select className="h-8 w-28" aria-label="match" value={step.match ?? "ALL"} onChange={(e) => set({ match: e.target.value })}><option value="ALL">ALL</option><option value="ANY">ANY</option></Select>
+            <Button size="sm" variant="outline" onClick={() => set({ conditions: [...(step.conditions ?? []), { type: "NO_PURCHASE_SINCE_TRIGGER" }] })}>{tu("addCondition")}</Button>
+            <Select className="h-8 w-28" aria-label={te("match.ALL")} value={step.match ?? "ALL"} onChange={(e) => set({ match: e.target.value })}><option value="ALL">{te("match.ALL")}</option><option value="ANY">{te("match.ANY")}</option></Select>
           </div>
         </div>
       );
@@ -50,14 +53,14 @@ export function StepEditor({ step, onChange }: { step: Step; onChange: (s: Step)
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2">
             <Field label={tc("channel")} htmlFor={`${step.id}ch`}><Select id={`${step.id}ch`} value={step.channel} onChange={(e) => set({ channel: e.target.value, templateId: undefined })}>
-              {["EMAIL", "WHATSAPP", "SMS"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+              {["EMAIL", "WHATSAPP", "SMS"].map((c) => <option key={c} value={c}>{te(`channel.${c}` as never)}</option>)}</Select></Field>
             <Field label={tc("purpose")} htmlFor={`${step.id}pu`}><Select id={`${step.id}pu`} value={step.purpose} onChange={(e) => set({ purpose: e.target.value })}>
               {PURPOSES.map((p) => <option key={p} value={p}>{t(`purposes.${p}`)}</option>)}</Select></Field>
           </div>
-          <Field label="Template" htmlFor={`${step.id}tp`} hint={step.channel === "WHATSAPP" ? "WhatsApp business-initiated messages require an approved template." : undefined}>
+          <Field label={tu("template")} htmlFor={`${step.id}tp`} hint={step.channel === "WHATSAPP" ? tu("waTemplateHint") : undefined}>
             <Select id={`${step.id}tp`} value={step.templateId ?? ""} onChange={(e) => set({ templateId: e.target.value || undefined })}>
-              <option value="">— {step.channel === "WHATSAPP" ? "select" : "write below"} —</option>
-              {templates.data?.map((tp) => <option key={tp.id} value={tp.id}>{tp.name} ({tp.locale}, {tp.status.toLowerCase()})</option>)}
+              <option value="">— {step.channel === "WHATSAPP" ? tu("select") : tu("writeBelow")} —</option>
+              {templates.data?.map((tp) => <option key={tp.id} value={tp.id}>{tp.name} ({tp.locale}, {ts.has(tp.status) ? ts(tp.status) : tp.status.toLowerCase()})</option>)}
             </Select>
           </Field>
           {!step.templateId && (
@@ -71,15 +74,15 @@ export function StepEditor({ step, onChange }: { step: Step; onChange: (s: Step)
         </div>
       );
     case "ADD_TAG": case "REMOVE_TAG":
-      return <Input aria-label="tag" placeholder="tag" value={step.tag ?? ""} onChange={(e) => set({ tag: e.target.value })} />;
+      return <Input aria-label={tu("tag")} placeholder={tu("tag")} value={step.tag ?? ""} onChange={(e) => set({ tag: e.target.value })} />;
     case "CREATE_TASK":
-      return <div className="grid grid-cols-2 gap-2"><Input aria-label="title" value={step.title ?? ""} onChange={(e) => set({ title: e.target.value })} /><Input type="number" aria-label="due in hours" value={step.dueInHours ?? 24} onChange={(e) => set({ dueInHours: Number(e.target.value) })} /></div>;
+      return <div className="grid grid-cols-2 gap-2"><Input aria-label={tu("title")} placeholder={tu("title")} value={step.title ?? ""} onChange={(e) => set({ title: e.target.value })} /><Input type="number" aria-label={tu("dueInHours")} value={step.dueInHours ?? 24} onChange={(e) => set({ dueInHours: Number(e.target.value) })} /></div>;
     case "CREATE_OPPORTUNITY":
-      return <Input aria-label="title" value={step.title ?? ""} onChange={(e) => set({ title: e.target.value })} />;
+      return <Input aria-label={tu("title")} placeholder={tu("title")} value={step.title ?? ""} onChange={(e) => set({ title: e.target.value })} />;
     case "NOTIFY_OPERATOR":
-      return <Textarea aria-label="message" value={step.message ?? ""} onChange={(e) => set({ message: e.target.value })} />;
+      return <Textarea aria-label={tu("message")} value={step.message ?? ""} onChange={(e) => set({ message: e.target.value })} />;
     case "SET_CONTACT_STATUS":
-      return <Select aria-label="status" value={step.status} onChange={(e) => set({ status: e.target.value })}><option>ACTIVE</option><option>BLOCKED</option></Select>;
+      return <Select aria-label={tu("status")} value={step.status} onChange={(e) => set({ status: e.target.value })}><option value="ACTIVE">{ts("ACTIVE")}</option><option value="BLOCKED">{ts("BLOCKED")}</option></Select>;
     case "CALL_WEBHOOK":
       return <Input aria-label="url" type="url" value={step.url ?? ""} onChange={(e) => set({ url: e.target.value })} />;
     default:

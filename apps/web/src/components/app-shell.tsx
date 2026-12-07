@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 items-center justify-between gap-3 border-b border-border px-4">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu" onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("ui.menu")} onClick={() => setOpen(true)}><Menu className="h-5 w-5" /></Button>
             <label className="sr-only" htmlFor="org">Organization</label>
             <select id="org" className="max-w-[12rem] truncate rounded-lg border border-border bg-card px-2 py-1 text-sm" value={orgId ?? ""}
               onChange={(e) => { setOrg(e.target.value); window.location.reload(); }}>
@@ -119,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </select>
           </div>
           <div className="flex items-center gap-2">
-            <Link href="/app/settings?tab=notifications" className="relative rounded-lg p-2 hover:bg-muted" aria-label="Notifications">
+            <Link href="/app/settings?tab=notifications" className="relative rounded-lg p-2 hover:bg-muted" aria-label={t("ui.notifications")}>
               <Bell className="h-4 w-4" />
               {!!notifications.data?.length && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-danger" />}
             </Link>

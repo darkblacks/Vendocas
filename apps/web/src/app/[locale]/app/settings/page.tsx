@@ -11,6 +11,7 @@ import { Alert, Badge, Button, Card, CardTitle, Field, Input, Select, StatusBadg
 
 export default function SettingsPage() {
   const t = useTranslations("settings");
+  const tu = useTranslations("ui");
   const tab = useSearchParams().get("tab") ?? "organization";
   return (
     <div>
@@ -18,7 +19,7 @@ export default function SettingsPage() {
       <Tabs defaultValue={tab}>
         <TabsList>
           {["organization", "limits", "members", "security", "integrations", "privacy", "audit", "notifications", "support"].map((k) => (
-            <TabsTrigger key={k} value={k}>{k === "notifications" ? "🔔" : k === "support" ? "Support" : t(k as never)}</TabsTrigger>
+            <TabsTrigger key={k} value={k}>{k === "notifications" ? "🔔" : k === "support" ? tu("support") : t(k as never)}</TabsTrigger>
           ))}
         </TabsList>
         <TabsContent value="organization"><OrgTab /></TabsContent>
@@ -36,8 +37,9 @@ export default function SettingsPage() {
 }
 
 function useAct() {
+  const tu = useTranslations("ui");
   const [msg, setMsg] = useState<{ tone: "success" | "danger"; text: string } | null>(null);
-  const act = async (fn: () => Promise<unknown>, ok = "Saved") => { setMsg(null); try { await fn(); setMsg({ tone: "success", text: ok }); } catch (e) { setMsg({ tone: "danger", text: errorMessage(e) }); } };
+  const act = async (fn: () => Promise<unknown>, ok: string = tu("saved")) => { setMsg(null); try { await fn(); setMsg({ tone: "success", text: ok }); } catch (e) { setMsg({ tone: "danger", text: errorMessage(e) }); } };
   return { msg, act, view: msg && <Alert tone={msg.tone} title={msg.text} /> };
 }
 
@@ -109,26 +111,28 @@ function LimitsTab() {
 
 function MembersTab() {
   const t = useTranslations("settings");
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
   const canManage = useCan("manage");
   const q = useQuery({ queryKey: ["members"], queryFn: () => api<{ userId: string; email: string; fullName: string; role: string; status: string; mfaEnabled: boolean }[]>("/members") });
   const [inv, setInv] = useState({ email: "", role: "OPERATOR" });
   const { act, view } = useAct();
   return (
     <div className="space-y-4">
-      <Table head={["Name", "Email", t("role"), "2FA", ""]}>
+      <Table head={[tu("name"), tu("email"), t("role"), "2FA", ""]}>
         {q.data?.map((m) => (
           <tr key={m.userId}><Td>{m.fullName}</Td><Td>{m.email}</Td>
             <Td>{canManage ? <Select className="h-8" aria-label={t("role")} value={m.role} onChange={(e) => act(() => api(`/members/${m.userId}/role`, { method: "PUT", body: { role: e.target.value } }).then(() => q.refetch()))}>
-              {["OWNER", "ADMIN", "FINANCE", "OPERATOR", "READ_ONLY"].map((r) => <option key={r}>{r}</option>)}</Select> : m.role}</Td>
+              {["OWNER", "ADMIN", "FINANCE", "OPERATOR", "READ_ONLY"].map((r) => <option key={r} value={r}>{te(`role.${r}` as never)}</option>)}</Select> : te.has(`role.${m.role}`) ? te(`role.${m.role}`) : m.role}</Td>
             <Td>{m.mfaEnabled ? "✓" : "—"}</Td>
-            <Td>{canManage && <Button size="sm" variant="ghost" onClick={() => confirm("Remove?") && act(() => api(`/members/${m.userId}`, { method: "DELETE" }).then(() => q.refetch()))}>✕</Button>}</Td></tr>
+            <Td>{canManage && <Button size="sm" variant="ghost" onClick={() => confirm(tu("removeConfirm")) && act(() => api(`/members/${m.userId}`, { method: "DELETE" }).then(() => q.refetch()))}>✕</Button>}</Td></tr>
         ))}
       </Table>
       {canManage && (
         <Card className="flex flex-wrap items-end gap-2">
-          <Field label="Email" htmlFor="ie"><Input id="ie" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} /></Field>
-          <Field label={t("role")} htmlFor="ir"><Select id="ir" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value })}>{["ADMIN", "FINANCE", "OPERATOR", "READ_ONLY"].map((r) => <option key={r}>{r}</option>)}</Select></Field>
-          <Button onClick={() => act(() => api("/members/invitations", { body: inv }), "Invitation sent")}>{t("invite")}</Button>
+          <Field label={tu("email")} htmlFor="ie"><Input id="ie" type="email" value={inv.email} onChange={(e) => setInv({ ...inv, email: e.target.value })} /></Field>
+          <Field label={t("role")} htmlFor="ir"><Select id="ir" value={inv.role} onChange={(e) => setInv({ ...inv, role: e.target.value })}>{["ADMIN", "FINANCE", "OPERATOR", "READ_ONLY"].map((r) => <option key={r} value={r}>{te(`role.${r}` as never)}</option>)}</Select></Field>
+          <Button onClick={() => act(() => api("/members/invitations", { body: inv }), tu("invitationSent"))}>{t("invite")}</Button>
         </Card>
       )}
       {view}
@@ -171,11 +175,12 @@ function SecurityTab() {
 
 function IntegrationsTab() {
   const t = useTranslations("settings");
+  const tu = useTranslations("ui");
   const org = useQuery({ queryKey: ["org"], queryFn: () => api<Org>("/organizations/current") });
   const keys = useQuery({ queryKey: ["api-keys"], queryFn: () => api<{ id: string; name: string; prefix: string; scopes: string[]; status: string; lastUsedAt?: string }[]>("/integrations/api-keys") });
   const [created, setCreated] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
-  const [name, setName] = useState("Website backend");
+  const [name, setName] = useState(tu("defaultKeyName"));
   const [scopes, setScopes] = useState<string[]>(["contacts:write", "events:write", "orders:write"]);
   const { act, view } = useAct();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -183,12 +188,12 @@ function IntegrationsTab() {
     <div className="space-y-4">
       <Card className="space-y-3">
         <CardTitle>{t("apiKeys")}</CardTitle>
-        <Table head={["Name", "Prefix", t("scopes"), "Status", "Last used", ""]}>
+        <Table head={[tu("name"), tu("prefix"), t("scopes"), tu("status"), tu("lastUsed"), ""]}>
           {keys.data?.map((k) => <tr key={k.id}><Td>{k.name}</Td><Td className="font-mono">vk_{k.prefix}_…</Td><Td className="text-xs">{k.scopes.join(", ")}</Td><Td><StatusBadge status={k.status} /></Td>
-            <Td className="text-xs">{k.lastUsedAt ?? "—"}</Td><Td>{k.status === "ACTIVE" && <Button size="sm" variant="ghost" onClick={() => act(() => api(`/integrations/api-keys/${k.id}`, { method: "DELETE" }).then(() => keys.refetch()))}>revoke</Button>}</Td></tr>)}
+            <Td className="text-xs">{k.lastUsedAt ?? "—"}</Td><Td>{k.status === "ACTIVE" && <Button size="sm" variant="ghost" onClick={() => act(() => api(`/integrations/api-keys/${k.id}`, { method: "DELETE" }).then(() => keys.refetch()))}>{tu("revoke")}</Button>}</Td></tr>)}
         </Table>
         <div className="flex flex-wrap items-end gap-2">
-          <Field label="Name" htmlFor="kn"><Input id="kn" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label={tu("name")} htmlFor="kn"><Input id="kn" value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <div className="flex flex-wrap gap-2 text-xs">{["contacts:write", "events:write", "orders:write", "appointments:write", "calls:write"].map((s) => (
             <label key={s} className="flex items-center gap-1"><input type="checkbox" checked={scopes.includes(s)} onChange={(e) => setScopes(e.target.checked ? [...scopes, s] : scopes.filter((x) => x !== s))} />{s}</label>))}</div>
           <Button onClick={() => act(async () => { const r = await api<{ key: string }>("/integrations/api-keys", { body: { name, scopes } }); setCreated(r.key); await keys.refetch(); }, "")}>{t("newKey")}</Button>
@@ -198,7 +203,7 @@ function IntegrationsTab() {
       <Card className="space-y-3">
         <CardTitle>{t("tracking")}</CardTitle>
         <p className="text-sm">{t("publicKey")}: <code>{org.data?.publicKey}</code></p>
-        <Button variant="outline" onClick={() => confirm("Existing signed identities stop validating. Continue?") && act(async () => setSecret((await api<{ secret: string }>("/organizations/current/tracking-secret/rotate", { method: "POST" })).secret), "")}>{t("rotateSecret")}</Button>
+        <Button variant="outline" onClick={() => confirm(tu("rotateConfirm")) && act(async () => setSecret((await api<{ secret: string }>("/organizations/current/tracking-secret/rotate", { method: "POST" })).secret), "")}>{t("rotateSecret")}</Button>
         {secret && <Alert tone="warning" title={t("secretOnce")}><code className="break-all">{secret}</code></Alert>}
         <Field label={t("snippet")} htmlFor="snip"><Textarea id="snip" readOnly className="font-mono text-xs" rows={6}
           value={`<script src="${origin}/sdk/vendocas.js"></script>\n<script>\n  Vendocas.init({ pk: "${org.data?.publicKey ?? "pk_…"}", endpoint: "${origin}", consent: false });\n  // call Vendocas.setConsent(true) from your consent banner\n</script>`} /></Field>
@@ -210,6 +215,8 @@ function IntegrationsTab() {
 
 function PrivacyTab() {
   const t = useTranslations("settings");
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
   const locale = useLocale();
   const q = useQuery({ queryKey: ["privacy"], queryFn: () => api<{ id: string; contactId?: string; type: string; status: string; requesterEmail?: string; dueAt: string; createdAt: string }[]>("/privacy/requests") });
   const [f, setF] = useState({ contactId: "", requesterEmail: "", type: "ACCESS" });
@@ -217,13 +224,13 @@ function PrivacyTab() {
   return (
     <div className="space-y-4">
       <Card className="flex flex-wrap items-end gap-2">
-        <Field label="Contact ID" htmlFor="pc"><Input id="pc" value={f.contactId} onChange={(e) => setF({ ...f, contactId: e.target.value })} /></Field>
-        <Field label="Requester email" htmlFor="pe"><Input id="pe" type="email" value={f.requesterEmail} onChange={(e) => setF({ ...f, requesterEmail: e.target.value })} /></Field>
-        <Field label="Type" htmlFor="pt"><Select id="pt" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{["ACCESS", "EXPORT", "RECTIFICATION", "ERASURE", "RESTRICTION", "OBJECTION"].map((x) => <option key={x}>{x}</option>)}</Select></Field>
+        <Field label={tu("contactId")} htmlFor="pc"><Input id="pc" value={f.contactId} onChange={(e) => setF({ ...f, contactId: e.target.value })} /></Field>
+        <Field label={tu("requesterEmail")} htmlFor="pe"><Input id="pe" type="email" value={f.requesterEmail} onChange={(e) => setF({ ...f, requesterEmail: e.target.value })} /></Field>
+        <Field label={tu("type")} htmlFor="pt"><Select id="pt" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{["ACCESS", "EXPORT", "RECTIFICATION", "ERASURE", "RESTRICTION", "OBJECTION"].map((x) => <option key={x} value={x}>{te(`privacyType.${x}` as never)}</option>)}</Select></Field>
         <Button onClick={() => act(() => api("/privacy/requests", { body: { ...f, contactId: f.contactId || null, requesterEmail: f.requesterEmail || null } }).then(() => q.refetch()))}>{t("newRequest")}</Button>
       </Card>
-      <Table head={["Type", "Status", "Requester", "Due", "Created", ""]}>
-        {q.data?.map((r) => <tr key={r.id}><Td>{r.type}</Td><Td><StatusBadge status={r.status} /></Td><Td>{r.requesterEmail}</Td><Td className="text-xs">{dateTime(r.dueAt, locale)}</Td><Td className="text-xs">{dateTime(r.createdAt, locale)}</Td>
+      <Table head={[tu("type"), tu("status"), tu("requester"), tu("due"), tu("created"), ""]}>
+        {q.data?.map((r) => <tr key={r.id}><Td>{te.has(`privacyType.${r.type}`) ? te(`privacyType.${r.type}`) : r.type}</Td><Td><StatusBadge status={r.status} /></Td><Td>{r.requesterEmail}</Td><Td className="text-xs">{dateTime(r.dueAt, locale)}</Td><Td className="text-xs">{dateTime(r.createdAt, locale)}</Td>
           <Td>{r.status !== "COMPLETED" && <Button size="sm" onClick={() => act(async () => {
             const res = await api<{ data?: unknown }>(`/privacy/requests/${r.id}/execute`, { method: "POST" });
             if (res.data) { const u = URL.createObjectURL(new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json" })); const a = document.createElement("a"); a.href = u; a.download = `privacy-${r.id}.json`; a.click(); }
@@ -236,9 +243,10 @@ function PrivacyTab() {
 }
 
 function AuditTab() {
+  const tu = useTranslations("ui");
   const locale = useLocale();
   const q = useQuery({ queryKey: ["audit"], queryFn: () => api<{ action: string; actor_type: string; actor_email?: string; target_type?: string; target_id?: string; created_at: string }[]>("/audit-logs") });
-  return <Table head={["When", "Action", "Actor", "Target"]}>{q.data?.map((a, i) => <tr key={i}><Td className="text-xs">{dateTime(a.created_at, locale)}</Td><Td>{a.action}</Td><Td>{a.actor_email ?? a.actor_type}</Td><Td className="text-xs">{a.target_type} {a.target_id}</Td></tr>)}</Table>;
+  return <Table head={[tu("when"), tu("action"), tu("actor"), tu("target")]}>{q.data?.map((a, i) => <tr key={i}><Td className="text-xs">{dateTime(a.created_at, locale)}</Td><Td>{a.action}</Td><Td>{a.actor_email ?? a.actor_type}</Td><Td className="text-xs">{a.target_type} {a.target_id}</Td></tr>)}</Table>;
 }
 
 function NotificationsTab() {
@@ -253,16 +261,18 @@ function NotificationsTab() {
 }
 
 function SupportTab() {
+  const tu = useTranslations("ui");
+  const te = useTranslations("enums");
   const q = useQuery({ queryKey: ["tickets"], queryFn: () => api<{ id: string; subject: string; status: string; created_at: string }[]>("/support/tickets") });
   const [f, setF] = useState({ subject: "", body: "", category: "GENERAL" });
   const { act, view } = useAct();
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card className="space-y-3">
-        <Field label="Subject" htmlFor="ss"><Input id="ss" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>
-        <Field label="Category" htmlFor="sc"><Select id="sc" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{["GENERAL", "BILLING", "CHANNELS", "PRIVACY", "ABUSE"].map((c) => <option key={c}>{c}</option>)}</Select></Field>
-        <Field label="Message" htmlFor="sb"><Textarea id="sb" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
-        <Button onClick={() => act(() => api("/support/tickets", { body: f }).then(() => q.refetch()), "Ticket opened")}>Send</Button>
+        <Field label={tu("subject")} htmlFor="ss"><Input id="ss" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>
+        <Field label={tu("category")} htmlFor="sc"><Select id="sc" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{["GENERAL", "BILLING", "CHANNELS", "PRIVACY", "ABUSE"].map((c) => <option key={c} value={c}>{te(`supportCategory.${c}` as never)}</option>)}</Select></Field>
+        <Field label={tu("message")} htmlFor="sb"><Textarea id="sb" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+        <Button onClick={() => act(() => api("/support/tickets", { body: f }).then(() => q.refetch()), tu("ticketOpened"))}>{tu("send")}</Button>
         {view}
       </Card>
       <Card><ul className="space-y-2 text-sm">{q.data?.map((x) => <li key={x.id} className="flex justify-between"><span>{x.subject}</span><StatusBadge status={x.status} /></li>)}</ul></Card>

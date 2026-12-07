@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -103,8 +104,10 @@ const STATUS_TONE: Record<string, keyof typeof badgeColors> = {
 };
 
 export function StatusBadge({ status }: { status?: string | null }) {
+  const t = useTranslations("status");
   if (!status) return null;
-  return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{status.replaceAll("_", " ").toLowerCase()}</Badge>;
+  const key = status.replace(/_$/, "");
+  return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{t.has(key) ? t(key) : status.replaceAll("_", " ").toLowerCase()}</Badge>;
 }
 
 export function Alert({ tone = "info", title, children }: { tone?: "info" | "warning" | "danger" | "success"; title?: string; children?: React.ReactNode }) {

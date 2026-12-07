@@ -18,6 +18,7 @@ interface Invoice { id: string; kind: string; status: string; number?: string; c
 
 export default function BillingPage() {
   const t = useTranslations("billing");
+  const tu = useTranslations("ui");
   const locale = useLocale();
   const canManage = useCan("billing");
   const o = useQuery({ queryKey: ["billing"], queryFn: () => api<Overview>("/billing/overview") });
@@ -52,7 +53,7 @@ export default function BillingPage() {
                 <p className="text-muted-foreground">{s.collectionMethod === "SEND_INVOICE" ? t("invoice") : t("card")} · {t("nextCharge")}: {date(s.currentPeriodEnd, locale)}{s.couponCode && s.percentOff ? ` · ${t("couponApplied", { code: s.couponCode, percent: s.percentOff })}` : ""}</p>
               </>)}
               {s.pendingPlanCode && <Alert title={t("pendingDowngrade", { plan: s.pendingPlanCode })} />}
-              {s.graceUntil && <Alert tone="warning" title={`Grace until ${dateTime(s.graceUntil, locale)}`} />}
+              {s.graceUntil && <Alert tone="warning" title={tu("graceUntil", { date: dateTime(s.graceUntil, locale) })} />}
               {canManage && (
                 <div className="flex flex-wrap gap-2 pt-2">
                   {s.collectionMethod === "CHARGE_AUTOMATICALLY" && !s.complimentary && <Button variant="outline" onClick={() => act(async () => { const r = await api<{ url: string }>("/billing/portal", { method: "POST" }); window.location.href = r.url; })}>{t("manageCard")}</Button>}
@@ -120,13 +121,13 @@ export default function BillingPage() {
       <Card>
         <CardTitle>{t("invoices")}</CardTitle>
         <div className="mt-3">
-          <Table head={["#", "Status", "Total", "Tax", "Due", "Paid", t("fiscal"), ""]}>
+          <Table head={["#", tu("status"), tu("total"), tu("tax"), tu("due"), tu("paid"), t("fiscal"), ""]}>
             {invoices.data?.map((i) => (
               <tr key={i.id}><Td>{i.number ?? "—"}<span className="block text-xs text-muted-foreground">{i.kind}</span></Td><Td><StatusBadge status={i.status} /></Td>
                 <Td>{money(i.totalMinor, i.currency, locale)}</Td><Td>{money(i.taxMinor, i.currency, locale)}{i.reverseCharge && <span className="block text-xs">{t("reverseCharge")}</span>}</Td>
                 <Td className="text-xs">{date(i.dueAt, locale)}</Td><Td className="text-xs">{date(i.paidAt, locale)}</Td>
                 <Td>{i.fiscalStatus ? <><StatusBadge status={i.fiscalStatus} /> {i.fiscalNumber}</> : "—"}</Td>
-                <Td className="space-x-2 text-xs">{i.hostedUrl && <a className="text-primary" href={i.hostedUrl} target="_blank" rel="noreferrer">pay/view</a>}{i.pdfUrl && <a className="text-primary" href={i.pdfUrl} target="_blank" rel="noreferrer">PDF</a>}</Td></tr>
+                <Td className="space-x-2 text-xs">{i.hostedUrl && <a className="text-primary" href={i.hostedUrl} target="_blank" rel="noreferrer">{tu("payView")}</a>}{i.pdfUrl && <a className="text-primary" href={i.pdfUrl} target="_blank" rel="noreferrer">PDF</a>}</Td></tr>
             ))}
           </Table>
         </div>
@@ -137,7 +138,7 @@ export default function BillingPage() {
         <Card><CardTitle>{t("history")}</CardTitle>
           <ul className="mt-3 space-y-1 text-xs">{history.data?.map((x, i) => <li key={i}>{dateTime(x.createdAt, locale)} · {x.fromStatus ?? "∅"} → {x.toStatus} · {x.reason} · {x.actor}</li>)}</ul></Card>
       </div>
-      <Stat label="Note" value={<span className="text-sm font-normal">Billing documents from the payment provider are not fiscal documents. Brazilian NFS-e are issued separately when configured.</span>} />
+      <Stat label={tu("note")} value={<span className="text-sm font-normal">{tu("billingNote")}</span>} />
     </div>
   );
 }
